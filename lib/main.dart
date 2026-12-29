@@ -268,7 +268,7 @@ class _Estado extends State<PantallaMapa> {
 
   @override
 
-  int _elegida=0; if(_kms.isNotEmpty) _metros=_kms[0]*1000;
+  int _elegida=0;
   Future<void> _tresOpciones() async {
     if (_ruta.length < 2) return;
     final a=_ruta.first, b=_ruta.last;
