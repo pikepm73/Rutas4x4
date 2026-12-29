@@ -31,7 +31,7 @@ class PantallaMapa extends StatefulWidget {
 class _Estado extends State<PantallaMapa> {
   final _mapa = MapController();
   LatLng _yo = const LatLng(39.437, -0.465);
-  final List<LatLng> _ruta = [];
+  List<LatLng> _ruta = [];
   List<LatLng> _guardada = [];
   List<dynamic> _rutas = [];
   bool _grabando = false;
