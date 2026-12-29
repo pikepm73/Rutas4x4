@@ -259,7 +259,7 @@ class _Estado extends State<PantallaMapa> {
             ]),
           ]),
       bottomNavigationBar: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
               ? Row(children: [
                   Transform.rotate(
@@ -269,7 +269,7 @@ class _Estado extends State<PantallaMapa> {
                   const SizedBox(width: 12),
                   Expanded(
                       child: Text(
-                          '${_aRuta.round()} m, quedan ${quedan.toStringAsFixed(2)} km',
+                          '${_aRuta.round()} m - ${quedan.toStringAsFixed(2)} km',
                           style: const TextStyle(fontSize: 16))),
                   FilledButton(
                       onPressed: _pararGuia,
