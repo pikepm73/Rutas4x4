@@ -243,4 +243,50 @@ class _Estado extends State<PantallaMapa> {
             if (_guardada.length > 1)
               PolylineLayer(polylines: [
                 Polyline(
-                    point
+                    poipoints: _guardada, strokeWidth: 5, color: Colors.blue)
+              ]),
+            if (_ruta.length > 1)
+              PolylineLayer(polylines: [
+                Polyline(points: _ruta, strokeWidth: 5, color: Colors.red)
+              ]),
+            MarkerLayer(markers: [
+              Marker(
+                  point: _yo,
+                  width: 40,
+                  height: 40,
+                  child: const Icon(Icons.my_location,
+                      color: Colors.blue, size: 36))
+            ]),
+          ]),
+      bottomNavigationBar: Padding(
+          padding: const EdgeInsets.all(16),
+          child: _siguiendo
+              ? Row(children: [
+                  Transform.rotate(
+                      angle: _rumbo * math.pi / 180,
+                      child: const Icon(Icons.navigation,
+                          size: 44, color: Colors.green)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Text(
+                          '${_aRuta.round()} m de la ruta\nQuedan ${quedan.toStringAsFixed(2)} km',
+                          style: const TextStyle(fontSize: 18))),
+                  FilledButton(
+                      onPressed: _pararGuia,
+                      child: const Text('Parar guia')),
+                ])
+              : Row(children: [
+                  Expanded(
+                      child: Text(
+                          '${(_metros / 1000).toStringAsFixed(2)} km',
+                          style: const TextStyle(fontSize: 20))),
+                  FilledButton.icon(
+                      onPressed: _grabar,
+                      icon:
+                          Icon(_grabando ? Icons.stop : Icons.play_arrow),
+                      label: Text(
+                          _grabando ? 'Parar' : 'Grabar ruta 4x4')),
+                ])),
+    );
+  }
+}nt
