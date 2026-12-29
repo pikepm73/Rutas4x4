@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -32,6 +33,8 @@ class _Estado extends State<PantallaMapa> {
   final _mapa = MapController();
   LatLng _yo = const LatLng(39.437, -0.465);
   List<LatLng> _ruta = [];
+  List<List<LatLng>> _opciones = [];
+  List<double> _kms = [];
   List<LatLng> _guardada = [];
   List<dynamic> _rutas = [];
   bool _grabando = false;
@@ -261,6 +264,25 @@ class _Estado extends State<PantallaMapa> {
   }
 
   @override
+
+  Future<void> _tresOpciones() async {
+    if (_puntos.length < 2) return;
+    final a=_puntos.first, b=_puntos.last;
+    final url=Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson&alternatives=3');
+    try{
+      final req=await HttpClient().getUrl(url);
+      final res=await req.close();
+      final txt=await res.transform(utf8.decoder).join();
+      final data=jsonDecode(txt);
+      final rutas=<List<LatLng>>[]; final kms=<double>[];
+      for(final r in data['routes']){
+        kms.add((r['distance'] as num)/1000);
+        rutas.add([for(final c in r['geometry']['coordinates']) LatLng((c[1] as num).toDouble(),(c[0] as num).toDouble())]);
+      }
+      setState((){_opciones=rutas;_kms=kms;if(rutas.isNotEmpty)_ruta=rutas.first;});
+    }catch(e){ if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Sin ruta: $e'))); }
+  }
+
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
@@ -285,6 +307,8 @@ class _Estado extends State<PantallaMapa> {
               PolylineLayer(polylines: [
                 Polyline(points: _ruta, strokeWidth: 5, color: Colors.red)
               ]),
+            if (_opciones.isNotEmpty)
+              PolylineLayer(polylines: [for (var i=0;i<_opciones.length;i++) Polyline(points:_opciones[i],strokeWidth:6,color:[Colors.purple,Colors.orange,Colors.green][i%3])]),
             MarkerLayer(markers: [
               Marker(
                   point: _yo,
@@ -294,6 +318,7 @@ class _Estado extends State<PantallaMapa> {
                       color: Colors.blue, size: 36))
             ]),
           ]),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _tresOpciones, label: Text(_opciones.isEmpty ? '3 opciones' : _kms.map((k)=>k.toStringAsFixed(1)).join(' / ') + ' km')),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
