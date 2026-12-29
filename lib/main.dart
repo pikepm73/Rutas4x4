@@ -199,10 +199,10 @@ class _Estado extends State<PantallaMapa> {
 
   
   Future<void> _importarGpx() async {
-    final res = await FilePicker.platform.pickFiles(
-        type: FileType.custom, allowedExtensions: ['gpx'], withData: true);
-    if (res == null || res.files.single.bytes == null) return;
-    final txt = utf8.decode(res.files.single.bytes!, allowMalformed: true);
+    final res = await FilePicker.pickFile(
+        type: FileType.custom, allowedExtensions: ['gpx']);
+    if (res == null) return;
+    final txt = utf8.decode(await res.readAsBytes(), allowMalformed: true);
     final pts = <LatLng>[];
     for (final m in RegExp(r'<(?:trkpt|rtept|wpt)[^>]*lat="([-0-9.]+)"[^>]*lon="([-0-9.]+)"').allMatches(txt)) {
       pts.add(LatLng(double.parse(m.group(1)!), double.parse(m.group(2)!)));
@@ -218,7 +218,7 @@ class _Estado extends State<PantallaMapa> {
     }
     final nm = RegExp(r'<name>([^<]+)</name>').firstMatch(txt)?.group(1)?.trim();
     final nombre = (nm == null || nm.isEmpty)
-        ? res.files.single.name.replaceAll('.gpx', '') : nm;
+        ? res.name.replaceAll('.gpx', '') : nm;
     setState(() {
       _rutas.add({'nombre': nombre, 'metros': metros,
         'puntos': pts.map((p) => [p.latitude, p.longitude]).toList()});
