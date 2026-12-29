@@ -310,7 +310,7 @@ class _Estado extends State<PantallaMapa> {
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rutas 4x4'), actions: [
+      appBar: AppBar(title: const Text('Rutas 4x4'), actions: [IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
         IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
