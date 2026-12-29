@@ -110,7 +110,7 @@ class _MapaPageState extends State<MapaPage> {
             heroTag: 'rec', onPressed: _grabar,
             backgroundColor: _grabando ? Colors.red : Colors.green,
             icon: Icon(_grabando ? Icons.stop : Icons.fiber_manual_record),
-            label: Text(_grabando ? 'Parar' : 'Grabar ruta'),
+            label: Text(_grabando ? 'Parar' : 'Grabar ruta 4x4'),
           ),
         ],
       ),
