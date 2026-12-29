@@ -266,8 +266,8 @@ class _Estado extends State<PantallaMapa> {
   @override
 
   Future<void> _tresOpciones() async {
-    if (_puntos.length < 2) return;
-    final a=_puntos.first, b=_puntos.last;
+    if (_ruta.length < 2) return;
+    final a=_ruta.first, b=_ruta.last;
     final url=Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson&alternatives=3');
     try{
       final req=await HttpClient().getUrl(url);
