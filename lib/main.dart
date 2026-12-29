@@ -304,7 +304,7 @@ class _Estado extends State<PantallaMapa> {
     final dir=await getTemporaryDirectory();
     final f=File('${dir.path}/ruta.gpx');
     await f.writeAsString(b.toString());
-    await SharePlus.instance.share(ShareParams(files:[XFile(f.path, mimeType:'application/gpx+xml')], subject:'Ruta GPX'));
+    await SharePlus.instance.share(ShareParams(files:[XFile(f.path, name:'ruta.gpx', mimeType:'application/xml')], subject:'Ruta GPX'));
   }
 
   Widget build(BuildContext context) {
