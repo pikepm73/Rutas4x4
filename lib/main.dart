@@ -269,11 +269,11 @@ class _Estado extends State<PantallaMapa> {
                   const SizedBox(width: 12),
                   Expanded(
                       child: Text(
-                          '${_aRuta.round()} m de la ruta\nQuedan ${quedan.toStringAsFixed(2)} km',
-                          style: const TextStyle(fontSize: 18))),
+                          '${_aRuta.round()} m, quedan ${quedan.toStringAsFixed(2)} km',
+                          style: const TextStyle(fontSize: 16))),
                   FilledButton(
                       onPressed: _pararGuia,
-                      child: const Text('Parar guia')),
+                      child: const Text('Parar')),
                 ])
               : Row(children: [
                   Expanded(
