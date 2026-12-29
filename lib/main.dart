@@ -207,6 +207,12 @@ class _Estado extends State<PantallaMapa> {
   }
 
   
+  void _cargarGpx(String txt){
+    final pts=RegExp(r'lat="([\-0-9.]+)" lon="([\-0-9.]+)"').allMatches(txt).map((m)=>LatLng(double.parse(m.group(1)!),double.parse(m.group(2)!))).toList();
+    if (pts.isEmpty) return;
+    setState((){ _ruta=pts; _rutas=[pts]; _opciones=[]; });
+    _mapa.move(pts.first,13);
+  }
   Future<void> _importarGpx() async {
     final res = await FilePicker.pickFile(
         type: FileType.custom, allowedExtensions: ['gpx','bin','xml']);
