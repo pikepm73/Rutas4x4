@@ -265,6 +265,7 @@ class _Estado extends State<PantallaMapa> {
 
   @override
 
+  int _elegida = 0;
   Future<void> _tresOpciones() async {
     if (_ruta.length < 2) return;
     final a=_ruta.first, b=_ruta.last;
@@ -287,7 +288,7 @@ class _Estado extends State<PantallaMapa> {
         kms.add((r['distance'] as num)/1000);
         rutas.add([for(final c in r['geometry']['coordinates']) LatLng((c[1] as num).toDouble(),(c[0] as num).toDouble())]);
       }
-      setState((){_opciones=rutas;_kms=kms;if(rutas.isNotEmpty)_ruta=rutas.first;});
+      setState((){_opciones=rutas; _elegida=0;_kms=kms;if(rutas.isNotEmpty)_ruta=rutas.first;});
     }catch(e){ if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Sin ruta: $e'))); }
   }
 
@@ -316,7 +317,7 @@ class _Estado extends State<PantallaMapa> {
                 Polyline(points: _ruta, strokeWidth: 5, color: Colors.red)
               ]),
             if (_opciones.isNotEmpty)
-              PolylineLayer(polylines: [for (var i=0;i<_opciones.length;i++) Polyline(points:_opciones[i],strokeWidth:6,color:[Colors.purple,Colors.orange,Colors.green][i%3])]),
+              PolylineLayer(polylines: [for (var i=0;i<_opciones.length;i++) Polyline(points:_opciones[i],strokeWidth:i==_elegida?10:4,color:[Colors.purple,Colors.orange,Colors.green][i%3].withOpacity(i==_elegida?1:0.4))]),
             MarkerLayer(markers: [for (var p in (_ruta.length <= 2 ? _ruta : <LatLng>[])) Marker(point: p, width: 40, height: 40, child: const Icon(Icons.place, color: Colors.red, size: 40))]),
             MarkerLayer(markers: [
               Marker(
