@@ -38,6 +38,7 @@ dependencies:
   flutter_map: ^8.4.0
   shared_preferences: ^2.3.3
   latlong2: ^0.10.1
+  file_picker: ^8.0.0
   geolocator: ^14.2.0
 
 dev_dependencies:

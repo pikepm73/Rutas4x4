@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
@@ -36,6 +39,7 @@ class _Estado extends State<PantallaMapa> {
   double _metros = 0;
   double _aRuta = 0;
   double _rumbo = 0;
+  bool _avisado = false;
   double _hecho = 0;
   StreamSubscription<Position>? _sub;
 
@@ -96,7 +100,7 @@ class _Estado extends State<PantallaMapa> {
     final destino =
         _guardada[math.min(cerca + 3, _guardada.length - 1)];
     setState(() {
-      _aRuta = minima;
+      _aRuta = minima; if (_aRuta > 50 && _avisado == false) { _avisado = true; HapticFeedback.heavyImpact(); } if (_aRuta < 40) _avisado = false;
       _hecho = hecho;
       _rumbo = Geolocator.bearingBetween(_yo.latitude, _yo.longitude,
           destino.latitude, destino.longitude);
@@ -183,13 +187,45 @@ class _Estado extends State<PantallaMapa> {
                       onPressed: () => Navigator.pop(c, control.text),
                       child: const Text('Guardar')),
                 ]));
-    if (nombre == null || nombre.trim().isEmpty) return;
+    if (nombre == null) return;
+    final nom = nombre.trim().isEmpty ? 'Ruta sin nombre' : nombre.trim();
     setState(() => _rutas.add({
-          'nombre': nombre.trim(),
+          'nombre': nom,
           'metros': _metros,
           'puntos': _ruta.map((p) => [p.latitude, p.longitude]).toList(),
         }));
     await _disco();
+  }
+
+  
+  Future<void> _importarGpx() async {
+    final res = await FilePicker.platform.pickFiles(
+        type: FileType.custom, allowedExtensions: ['gpx'], withData: true);
+    if (res == null || res.files.single.bytes == null) return;
+    final txt = utf8.decode(res.files.single.bytes!, allowMalformed: true);
+    final pts = <LatLng>[];
+    for (final m in RegExp(r'<(?:trkpt|rtept|wpt)[^>]*lat="([-0-9.]+)"[^>]*lon="([-0-9.]+)"').allMatches(txt)) {
+      pts.add(LatLng(double.parse(m.group(1)!), double.parse(m.group(2)!)));
+    }
+    if (pts.length < 2) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ese GPX no tiene puntos')));
+      return;
+    }
+    var metros = 0.0;
+    for (var i = 1; i < pts.length; i++) {
+      metros += Geolocator.distanceBetween(pts[i-1].latitude, pts[i-1].longitude, pts[i].latitude, pts[i].longitude);
+    }
+    final nm = RegExp(r'<name>([^<]+)</name>').firstMatch(txt)?.group(1)?.trim();
+    final nombre = (nm == null || nm.isEmpty)
+        ? res.files.single.name.replaceAll('.gpx', '') : nm;
+    setState(() {
+      _rutas.add({'nombre': nombre, 'metros': metros,
+        'puntos': pts.map((p) => [p.latitude, p.longitude]).toList()});
+      _ruta = pts; _metros = metros;
+    });
+    await _disco();
+    _mapa.move(pts.first, 14);
   }
 
   void _verRutas() {
@@ -270,7 +306,7 @@ class _Estado extends State<PantallaMapa> {
                   Expanded(
                       child: Text(
                           '${_aRuta.round()} m - ${quedan.toStringAsFixed(2)} km',
-                          style: const TextStyle(fontSize: 16))),
+                          style: TextStyle(fontSize: 16, color: _aRuta > 50 ? Colors.red : null, fontWeight: _aRuta > 50 ? FontWeight.bold : null))),
                   FilledButton(
                       onPressed: _pararGuia,
                       child: const Text('Parar')),
@@ -280,7 +316,8 @@ class _Estado extends State<PantallaMapa> {
                       child: Text(
                           '${(_metros / 1000).toStringAsFixed(2)} km',
                           style: const TextStyle(fontSize: 20))),
-                  FilledButton.icon(
+                  IconButton(onPressed: _importarGpx, icon: const Icon(Icons.upload_file), tooltip: 'Importar GPX'),
+              FilledButton.icon(
                       onPressed: _grabar,
                       icon:
                           Icon(_grabando ? Icons.stop : Icons.play_arrow),
