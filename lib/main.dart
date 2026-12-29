@@ -292,7 +292,7 @@ class _Estado extends State<PantallaMapa> {
       ]),
       body: FlutterMap(
           mapController: _mapa,
-          options: MapOptions(initialCenter: _yo, initialZoom: 15),
+          options: MapOptions(initialCenter: _yo, initialZoom: 15, onLongPress: (tap, punto) => setState(() { if (_ruta.length >= 2) { _ruta = [punto]; _opciones = []; _kms = []; } else { _ruta = [..._ruta, punto]; } })),
           children: [
             TileLayer(
                 urlTemplate:
@@ -309,6 +309,7 @@ class _Estado extends State<PantallaMapa> {
               ]),
             if (_opciones.isNotEmpty)
               PolylineLayer(polylines: [for (var i=0;i<_opciones.length;i++) Polyline(points:_opciones[i],strokeWidth:6,color:[Colors.purple,Colors.orange,Colors.green][i%3])]),
+            MarkerLayer(markers: [for (var p in (_ruta.length <= 2 ? _ruta : <LatLng>[])) Marker(point: p, width: 40, height: 40, child: const Icon(Icons.place, color: Colors.red, size: 40))]),
             MarkerLayer(markers: [
               Marker(
                   point: _yo,
