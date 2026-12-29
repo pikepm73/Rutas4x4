@@ -328,9 +328,10 @@ class _Estado extends State<PantallaMapa> {
                       color: Colors.blue, size: 36))
             ]),
           ]),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _opciones.isEmpty
         ? FloatingActionButton.extended(onPressed: _tresOpciones, label: const Text('3 opciones'))
-        : Row(mainAxisAlignment: MainAxisAlignment.end, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))]),
+        : Row(mainAxisSize: MainAxisSize.min, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))]),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
