@@ -283,7 +283,7 @@ class _Estado extends State<PantallaMapa> {
       }
       final data={'routes':todas};
       final rutas=<List<LatLng>>[]; final kms=<double>[];
-      for(final r in data['routes']){
+      for(final r in data['routes']!){
         kms.add((r['distance'] as num)/1000);
         rutas.add([for(final c in r['geometry']['coordinates']) LatLng((c[1] as num).toDouble(),(c[0] as num).toDouble())]);
       }
