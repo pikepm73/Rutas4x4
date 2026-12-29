@@ -268,12 +268,20 @@ class _Estado extends State<PantallaMapa> {
   Future<void> _tresOpciones() async {
     if (_ruta.length < 2) return;
     final a=_ruta.first, b=_ruta.last;
-    final url=Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson&alternatives=3');
+    final dx=b.longitude-a.longitude, dy=b.latitude-a.latitude;
+    final mx=(a.longitude+b.longitude)/2, my=(a.latitude+b.latitude)/2;
     try{
-      final req=await HttpClient().getUrl(url);
-      final res=await req.close();
-      final txt=await res.transform(utf8.decoder).join();
-      final data=jsonDecode(txt);
+      final todas=[];
+      for (final f in [0.0,0.10,-0.10]) {
+        final via = f==0 ? '' : '${mx-dy*f},${my+dx*f};';
+        final url=Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};$via${b.longitude},${b.latitude}?overview=full&geometries=geojson');
+        final req=await HttpClient().getUrl(url);
+        final res=await req.close();
+        final txt=await res.transform(utf8.decoder).join();
+        final d=jsonDecode(txt);
+        if (d['routes']!=null && d['routes'].isNotEmpty) todas.add(d['routes'][0]);
+      }
+      final data={'routes':todas};
       final rutas=<List<LatLng>>[]; final kms=<double>[];
       for(final r in data['routes']){
         kms.add((r['distance'] as num)/1000);
