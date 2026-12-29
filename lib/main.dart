@@ -117,6 +117,7 @@ class _Estado extends State<PantallaMapa> {
   }
 
   Future<void> _seguir(Map r) async {
+    _nombreRuta='${r['nombre']??'ruta'}';
     if (!await _permiso()) return;
     await _sub?.cancel();
     setState(() {
@@ -278,6 +279,7 @@ class _Estado extends State<PantallaMapa> {
   @override
 
   int _elegida=0;
+  String _nombreRuta='ruta';
   Future<void> _tresOpciones() async {
     if (_ruta.length < 2) return;
     final a=_ruta.first, b=_ruta.last;
@@ -311,9 +313,9 @@ class _Estado extends State<PantallaMapa> {
     for (final q in pts) b.writeln('<trkpt lat="${q.latitude}" lon="${q.longitude}"></trkpt>');
     b.write('</trkseg></trk></gpx>');
     final dir=await getTemporaryDirectory();
-    final f=File('${dir.path}/ruta.gpx');
+    final f=File('${dir.path}/$nombre.gpx');
     await f.writeAsString(b.toString());
-    await SharePlus.instance.share(ShareParams(files:[XFile(f.path, name:'ruta.gpx', mimeType:'application/xml')], subject:'Ruta GPX'));
+    await SharePlus.instance.share(ShareParams(files:[XFile(f.path, name:'$nombre.gpx', mimeType:'application/xml')], subject:'Ruta GPX'));
   }
 
   Widget build(BuildContext context) {
