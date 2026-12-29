@@ -206,7 +206,7 @@ class _Estado extends State<PantallaMapa> {
   
   Future<void> _importarGpx() async {
     final res = await FilePicker.pickFile(
-        type: FileType.custom, allowedExtensions: ['gpx']);
+        type: FileType.custom, allowedExtensions: ['gpx','bin','xml']);
     if (res == null) return;
     final txt = utf8.decode(await res.readAsBytes(), allowMalformed: true);
     final pts = <LatLng>[];
@@ -304,7 +304,7 @@ class _Estado extends State<PantallaMapa> {
     final dir=await getTemporaryDirectory();
     final f=File('${dir.path}/ruta.gpx');
     await f.writeAsString(b.toString());
-    await SharePlus.instance.share(ShareParams(files:[XFile(f.path)], subject:'Ruta GPX'));
+    await SharePlus.instance.share(ShareParams(files:[XFile(f.path, mimeType:'application/gpx+xml')], subject:'Ruta GPX'));
   }
 
   Widget build(BuildContext context) {
