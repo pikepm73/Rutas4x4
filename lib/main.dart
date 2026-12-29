@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -31,7 +32,11 @@ class _Estado extends State<PantallaMapa> {
   List<LatLng> _guardada = [];
   List<dynamic> _rutas = [];
   bool _grabando = false;
+  bool _siguiendo = false;
   double _metros = 0;
+  double _aRuta = 0;
+  double _rumbo = 0;
+  double _hecho = 0;
   StreamSubscription<Position>? _sub;
 
   @override
@@ -68,6 +73,63 @@ class _Estado extends State<PantallaMapa> {
     _mapa.move(_yo, 15);
   }
 
+  void _actualizarGuia() {
+    if (_guardada.isEmpty) return;
+    var cerca = 0;
+    var minima = double.infinity;
+    for (var i = 0; i < _guardada.length; i++) {
+      final d = Geolocator.distanceBetween(_yo.latitude, _yo.longitude,
+          _guardada[i].latitude, _guardada[i].longitude);
+      if (d < minima) {
+        minima = d;
+        cerca = i;
+      }
+    }
+    var hecho = 0.0;
+    for (var i = 1; i <= cerca; i++) {
+      hecho += Geolocator.distanceBetween(
+          _guardada[i - 1].latitude,
+          _guardada[i - 1].longitude,
+          _guardada[i].latitude,
+          _guardada[i].longitude);
+    }
+    final destino =
+        _guardada[math.min(cerca + 3, _guardada.length - 1)];
+    setState(() {
+      _aRuta = minima;
+      _hecho = hecho;
+      _rumbo = Geolocator.bearingBetween(_yo.latitude, _yo.longitude,
+          destino.latitude, destino.longitude);
+    });
+  }
+
+  Future<void> _seguir(Map r) async {
+    if (!await _permiso()) return;
+    await _sub?.cancel();
+    setState(() {
+      _guardada = (r['puntos'] as List)
+          .map((p) =>
+              LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()))
+          .toList();
+      _ruta.clear();
+      _metros = (r['metros'] as num).toDouble();
+      _grabando = false;
+      _siguiendo = true;
+    });
+    _actualizarGuia();
+    _sub = Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.best, distanceFilter: 3))
+        .listen((pos) {
+      setState(() => _yo = LatLng(pos.latitude, pos.longitude));
+      _actualizarGuia();
+      _mapa.move(_yo, _mapa.camera.zoom);
+    });
+  }Future<void> _pararGuia() async {
+    await _sub?.cancel();
+    setState(() => _siguiendo = false);
+  }
+
   Future<void> _grabar() async {
     if (_grabando) {
       await _sub?.cancel();
@@ -76,10 +138,12 @@ class _Estado extends State<PantallaMapa> {
       return;
     }
     if (!await _permiso()) return;
+    await _sub?.cancel();
     setState(() {
       _ruta.clear();
       _guardada = [];
       _metros = 0;
+      _siguiendo = false;
       _grabando = true;
     });
     _sub = Geolocator.getPositionStream(
@@ -132,7 +196,7 @@ class _Estado extends State<PantallaMapa> {
     showModalBottomSheet(
         context: context,
         builder: (c) => _rutas.isEmpty
-        ? const Padding(
+            ? const Padding(
                 padding: EdgeInsets.all(24),
                 child: Text('Todavia no tienes rutas guardadas.'))
             : ListView.builder(
@@ -144,7 +208,7 @@ class _Estado extends State<PantallaMapa> {
                     leading: const Icon(Icons.route),
                     title: Text(r['nombre']),
                     subtitle: Text(
-                        '${((r['metros'] as num) / 1000).toStringAsFixed(2)} km'),
+                        '${((r['metros'] as num) / 1000).toStringAsFixed(2)} km - toca para seguirla'),
                     trailing: IconButton(
                         icon: const Icon(Icons.delete),
                         onPressed: () async {
@@ -153,18 +217,8 @@ class _Estado extends State<PantallaMapa> {
                           if (c.mounted) Navigator.pop(c);
                         }),
                     onTap: () {
-                      setState(() {
-                        _guardada = (r['puntos'] as List)
-                            .map((p) => LatLng((p[0] as num).toDouble(),
-                                (p[1] as num).toDouble()))
-                            .toList();
-                        _ruta.clear();
-                        _metros = (r['metros'] as num).toDouble();
-                      });
                       Navigator.pop(c);
-                      if (_guardada.isNotEmpty) {
-                        _mapa.move(_guardada.first, 14);
-                      }
+                      _seguir(r);
                     },
                   );
                 }));
@@ -172,6 +226,7 @@ class _Estado extends State<PantallaMapa> {
 
   @override
   Widget build(BuildContext context) {
+    final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
       appBar: AppBar(title: const Text('Rutas 4x4'), actions: [
         IconButton(
@@ -187,32 +242,5 @@ class _Estado extends State<PantallaMapa> {
                 userAgentPackageName: 'com.pikepm73.rutas4x4'),
             if (_guardada.length > 1)
               PolylineLayer(polylines: [
-                Polyline(points: _guardada, strokeWidth: 5, color: Colors.blue)
-              ]),
-            if (_ruta.length > 1)
-              PolylineLayer(polylines: [
-                Polyline(points: _ruta, strokeWidth: 5, color: Colors.red)
-              ]),
-            MarkerLayer(markers: [
-              Marker(
-                  point: _yo,
-                  width: 40,
-                  height: 40,
-                  child: const Icon(Icons.my_location,
-                      color: Colors.blue, size: 36))
-            ]),
-          ]),
-      bottomNavigationBar: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Expanded(
-                child: Text('${(_metros / 1000).toStringAsFixed(2)} km',
-                    style: const TextStyle(fontSize: 20))),
-            FilledButton.icon(
-                onPressed: _grabar,
-                icon: Icon(_grabando ? Icons.stop : Icons.play_arrow),
-                label: Text(_grabando ? 'Parar' : 'Grabar ruta 4x4')),
-          ])),
-    );
-  }
-}
+                Polyline(
+                    point
