@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -182,7 +185,7 @@ class _Estado extends State<PantallaMapa> {
                     controller: control,
                     decoration:
                         const InputDecoration(labelText: 'Nombre')),
-                actions: [
+                actions: [IconButton(icon: const Icon(Icons.share), tooltip: "GPX", onPressed: _exportarGpx),
                   TextButton(
                       onPressed: () => Navigator.pop(c),
                       child: const Text('Descartar')),
@@ -290,6 +293,18 @@ class _Estado extends State<PantallaMapa> {
       }
       setState((){_opciones=rutas; _elegida=0;_kms=kms;if(rutas.isNotEmpty)_ruta=rutas.first;});
     }catch(e){ if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Sin ruta: $e'))); }
+  }
+
+
+  Future<void> _exportarGpx() async {
+    if (_ruta.isEmpty) return;
+    final b=StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rutas4x4" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ruta</name><trkseg>\n');
+    for (final q in _ruta) b.writeln('<trkpt lat="${q.latitude}" lon="${q.longitude}"></trkpt>');
+    b.write('</trkseg></trk></gpx>');
+    final dir=await getTemporaryDirectory();
+    final f=File('${dir.path}/ruta.gpx');
+    await f.writeAsString(b.toString());
+    await SharePlus.instance.share(ShareParams(files:[XFile(f.path)], subject:'Ruta GPX'));
   }
 
   Widget build(BuildContext context) {
