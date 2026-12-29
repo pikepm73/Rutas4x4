@@ -243,7 +243,7 @@ class _Estado extends State<PantallaMapa> {
             if (_guardada.length > 1)
               PolylineLayer(polylines: [
                 Polyline(
-                    poipoints: _guardada, strokeWidth: 5, color: Colors.blue)
+                    points: _guardada, strokeWidth: 5, color: Colors.blue)
               ]),
             if (_ruta.length > 1)
               PolylineLayer(polylines: [
@@ -289,4 +289,4 @@ class _Estado extends State<PantallaMapa> {
                 ])),
     );
   }
-}nt
+}
