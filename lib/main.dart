@@ -308,6 +308,7 @@ class _Estado extends State<PantallaMapa> {
 
 
   Future<void> _exportarGpx() async {
+    final nombre=_nombreRuta.replaceAll(" ","").replaceAll("/","");
     final pts=_ruta.isNotEmpty?_ruta:_guardada; if (pts.isEmpty) return;
     final b=StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rutas4x4" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ruta</name><trkseg>\n');
     for (final q in pts) b.writeln('<trkpt lat="${q.latitude}" lon="${q.longitude}"></trkpt>');
