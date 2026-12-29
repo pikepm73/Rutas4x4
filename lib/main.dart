@@ -268,7 +268,7 @@ class _Estado extends State<PantallaMapa> {
 
   @override
 
-  int _elegida = 0;
+  int _elegida=0; if(_kms.isNotEmpty) _metros=_kms[0]*1000;
   Future<void> _tresOpciones() async {
     if (_ruta.length < 2) return;
     final a=_ruta.first, b=_ruta.last;
@@ -346,7 +346,7 @@ class _Estado extends State<PantallaMapa> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _opciones.isEmpty
         ? FloatingActionButton.extended(onPressed: _tresOpciones, label: const Text('3 opciones'))
-        : Row(mainAxisSize: MainAxisSize.min, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))]),
+        : Row(mainAxisSize: MainAxisSize.min, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))]),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
