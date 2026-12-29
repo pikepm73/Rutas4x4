@@ -52,6 +52,9 @@ class _Estado extends State<PantallaMapa> {
   @override
   void initState() {
     super.initState();
+    const canal=MethodChannel('rutas4x4/gpx');
+    canal.setMethodCallHandler((c) async { if (c.method=='gpx' && c.arguments is String) _cargarGpx(c.arguments as String); });
+    canal.invokeMethod<String>('getGpx').then((t){ if (t!=null) _cargarGpx(t); });
     _cargar();
     _ubicar();
   }
