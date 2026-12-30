@@ -13,6 +13,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'mapa_offline.dart';
+import 'capas_mapa.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -373,7 +374,11 @@ class _Estado extends State<PantallaMapa> {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
       appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('Rutas4x4'))), actions: [PopupMenuButton<String>(icon: const Icon(Icons.more_vert), onSelected: (v){ if(v=='r') setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;}); if(v=='g' && _ruta.length>1) _pedirNombre(); if(v=='x') _exportarGpx(); }, itemBuilder: (context) => const [PopupMenuItem(value:'r', child:Text('Reiniciar')), PopupMenuItem(value:'g', child:Text('Guardar')), PopupMenuItem(value:'x', child:Text('Exportar GPX'))]),
-        IconButton(icon: Icon(_usarOffline ? Icons.cloud_off : Icons.cloud), tooltip: _usarOffline ? 'Offline: tocar para online' : 'Online: tocar para offline', onPressed: () => setState(() => _usarOffline = !_usarOffline)),
+        IconButton(icon: const Icon(Icons.layers), tooltip: 'Capas',
+            onPressed: () => mostrarSelectorCapas(context, base: _mapaBase,
+              activas: _capasActivas,
+              onChanged: (b,a) => setState(() { _mapaBase=b; _capasActivas=a; }))),
+          IconButton(icon: Icon(_usarOffline ? Icons.cloud_off : Icons.cloud), tooltip: _usarOffline ? 'Offline: tocar para online' : 'Online: tocar para offline', onPressed: () => setState(() => _usarOffline = !_usarOffline)),
             IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
@@ -382,7 +387,8 @@ class _Estado extends State<PantallaMapa> {
           options: MapOptions(initialCenter: _yo, initialZoom: 15, onLongPress: (tap, punto) => setState(() { if (_ruta.length >= 2) { _ruta = [punto]; _opciones = []; _kms = []; } else { _ruta = [..._ruta, punto]; } })),
           children: [
             if (_provOffline != null && _usarOffline) capaOffline(_provOffline)
-              else TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.rutas4x4.app'),
+              else capaTile(capasBase.firstWhere((c) => c.id == _mapaBase)),
+        ...capasSuperpuestas.where((c) => _capasActivas.contains(c.id)).map(capaTile),
             if (_guardada.length > 1)
               PolylineLayer(polylines: [
                 Polyline(
