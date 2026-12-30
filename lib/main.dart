@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:io';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -405,7 +406,7 @@ class _Camo extends CustomPainter {
       final x = (i * 61.7) % (s.width + 40) - 20;
       final y = (i * 29.3) % (s.height + 24) - 12;
       final r = 9.0 + (i * 17) % 20;
-      final p = Path();
+      final p = ui.Path();
       for (var j = 0; j < pts.length; j += 2) {
         final wob = 0.75 + ((i + j) * 37 % 50) / 100;
         final px = x + pts[j] * r * 1.7 * wob;
