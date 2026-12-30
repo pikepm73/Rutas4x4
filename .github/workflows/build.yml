@@ -22,6 +22,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk Rutas4x4.apk
+          cp build/app/outputs/flutter-apk/app-release.apk XploraGPX.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Rutas4x4.apk --title Rutas4x4 --notes "Ultima compilacion"
+          gh release create latest XploraGPX.apk --title XploraGPX --notes "Ultima compilacion"
