@@ -27,7 +27,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        <intent-filter android:label="Rutas4x4">
+        <intent-filter android:label="XploraGPX">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
@@ -35,7 +35,7 @@
                 <data android:scheme="file"/>
                 <data android:mimeType="application/gpx+xml"/>
             </intent-filter>
-            <intent-filter android:label="Rutas4x4">
+            <intent-filter android:label="XploraGPX">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
@@ -45,7 +45,7 @@
                 <data android:host="*"/>
                 <data android:pathPattern=".*\.gpx"/>
             </intent-filter>
-            <intent-filter android:label="Rutas4x4">
+            <intent-filter android:label="XploraGPX">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
