@@ -15,7 +15,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() => runApp(const MiApp());
+void main() { WidgetsFlutterBinding.ensureInitialized(); SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky); runApp(const MiApp()); }
 
 class MiApp extends StatelessWidget {
   const MiApp({super.key});
