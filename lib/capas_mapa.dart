@@ -28,7 +28,7 @@ const capasBase = <Capa>[
   Capa('esri', 'Satélite (Esri)', 'Open Street Map',
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
   Capa('igntopo', 'Topográfico IGN', 'Topográfico IGN España',
-      wms: 'https://www.ign.es/wms-inspire/mapa-raster?', layers: ['MTN']),
+      wms: 'https://www.ign.es/wms-inspire/mapa-raster?', layers: ['mtn_rasterizado']),
   Capa('pnoa', 'Ortofoto PNOA máxima actualidad', 'Ortofotos PNOA',
       wms: 'https://www.ign.es/wms-inspire/pnoa-ma?',
       layers: ['OI.OrthoimageCoverage']),
@@ -38,14 +38,14 @@ const capasBase = <Capa>[
       wms: 'https://www.ign.es/wms-inspire/ign-base?', layers: ['IGNBaseGris']),
   Capa('relieve', 'Relieve IGN (MDT)', 'Relieve IGN España',
       wms: 'https://servicios.idee.es/wms-inspire/mdt?',
-      layers: ['EL.GridCoverage']),
+      layers: ['mdt']),
   Capa('lidar', 'Mapa LiDAR', 'LiDAR IGN España',
       wms: 'https://wmts-mapa-lidar.idee.es/lidar?',
       layers: ['EL.GridCoverageDSM']),
   Capa('primera', 'Primera edición MTN (histórico)', 'Mapas Históricos',
       wms: 'https://www.ign.es/wms/primera-edicion-mtn?', layers: ['MTN50']),
   Capa('pnoahist', 'Ortofotos históricas PNOA', 'Mapas Históricos',
-      wms: 'https://www.ign.es/wms/pnoa-historico?', layers: ['PNOA']),
+      wms: 'https://www.ign.es/wms/pnoa-historico?', layers: ['PNOA2024']),
 ];
 
 const capasSuperpuestas = <Capa>[
@@ -58,15 +58,15 @@ const capasSuperpuestas = <Capa>[
   Capa('limites', 'Límites administrativos', 'Límites y toponimia',
       wms: 'https://www.ign.es/wms-inspire/unidades-administrativas?',
       layers: ['AU.AdministrativeBoundary'], superpuesta: true),
-  Capa('cuadriculas', 'Cuadrículas cartográficas', 'Límites y toponimia',
+  Capa('cuadricula-mtn25', 'Cuadrículas cartográficas', 'Límites y toponimia',
       wms: 'https://www.ign.es/wms-inspire/cuadriculas?',
-      layers: ['cuadriculas'], superpuesta: true),
+      layers: ['cuadricula-mtn25'], superpuesta: true),
   Capa('suelo', 'Ocupación del suelo', 'Medio Ambiente',
       wms: 'https://servicios.idee.es/wms-inspire/ocupacion-suelo?',
       layers: ['LC.LandCoverSurfaces'], superpuesta: true),
-  Capa('camino', 'Camino de Santiago', 'Itinerarios',
+  Capa('camino_frances', 'Camino de Santiago', 'Itinerarios',
       wms: 'https://www.ign.es/wms-inspire/camino-santiago?',
-      layers: ['camino'], superpuesta: true),
+      layers: ['camino_frances'], superpuesta: true),
 ];
 
 TileLayer capaTile(Capa c) => c.url != null
