@@ -384,8 +384,8 @@ Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(p
                       child: Text(
                           '${(_metros / 1000).toStringAsFixed(2)} km',
                           style: const TextStyle(fontSize: 20))),
-                  IconButton(onPressed: _importarGpx, icon: const Icon(Icons.upload_file), tooltip: 'Importar GPX'),
-              FilledButton.icon(
+                  IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), onPressed: _importarGpx, icon: const Icon(Icons.upload_file), tooltip: 'Importar GPX'),
+              FilledButton.icon(style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                       onPressed: _grabar,
                       icon:
                           Icon(_grabando ? Icons.stop : Icons.play_arrow),
