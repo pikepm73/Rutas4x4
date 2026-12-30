@@ -22,7 +22,7 @@ class MiApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
       title: 'Rutas 4x4',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true),
+      theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: const Color(0xFF6B7F3E), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF14180F), appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF2E3B1F), foregroundColor: Color(0xFFE8E3C8)), floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Color(0xFF556B2F), foregroundColor: Color(0xFFF2EED8))),
       home: const PantallaMapa());
 }
 
@@ -323,7 +323,7 @@ class _Estado extends State<PantallaMapa> {
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 104, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 52), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
+      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 104, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 52), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
         IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
@@ -393,3 +393,4 @@ class _Estado extends State<PantallaMapa> {
     );
   }
 }
+class _Camo extends CustomPainter{const _Camo();@override void paint(Canvas c,Size s){c.drawRect(Offset.zero\&s,Paint()..color=const Color(0xFF2E3B1F));const cols=[Color(0xFF556B2F),Color(0xFF6B7F3E),Color(0xFF3B2F1E),Color(0xFF1E2A12),Color(0xFF8A7D4F)];for(var i=0;i<70;i++){final x=(i*73.7)%(s.width+60)-30;final y=(i*37.3)%(s.height+30)-15;final r=18.0+(i*13)%34;c.drawOval(Rect.fromCenter(center:Offset(x,y),width:r*2.2,height:r),Paint()..color=cols[i%cols.length]);}}@override bool shouldRepaint(_Camo o)=>false;}
