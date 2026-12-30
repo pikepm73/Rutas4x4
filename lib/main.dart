@@ -36,6 +36,9 @@ class PantallaMapa extends StatefulWidget {
 }
 
 class _Estado extends State<PantallaMapa> {
+  bool _usarOffline = false;
+  String _mapaBase = 'osm';
+  Set<String> _capasActivas = {};
   final _mapa = MapController();
   LatLng _yo = const LatLng(39.437, -0.465);
   List<LatLng> _ruta = [];
@@ -369,8 +372,7 @@ class _Estado extends State<PantallaMapa> {
     }
   }
 
-  bool _usarOffline = true;
-  Widget build(BuildContext context) {
+    Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
       appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('Rutas4x4'))), actions: [PopupMenuButton<String>(icon: const Icon(Icons.more_vert), onSelected: (v){ if(v=='r') setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;}); if(v=='g' && _ruta.length>1) _pedirNombre(); if(v=='x') _exportarGpx(); }, itemBuilder: (context) => const [PopupMenuItem(value:'r', child:Text('Reiniciar')), PopupMenuItem(value:'g', child:Text('Guardar')), PopupMenuItem(value:'x', child:Text('Exportar GPX'))]),
