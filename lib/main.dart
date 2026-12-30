@@ -368,18 +368,20 @@ class _Estado extends State<PantallaMapa> {
     }
   }
 
+  bool _usarOffline = true;
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
       appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
         IconButton(
+            IconButton(icon: Icon(_usarOffline ? Icons.cloud_off : Icons.cloud), tooltip: _usarOffline ? 'Offline: tocar para online' : 'Online: tocar para offline', onPressed: () => setState(() => _usarOffline = !_usarOffline)),
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
       body: Stack(children: [FlutterMap(
           mapController: _mapa,
           options: MapOptions(initialCenter: _yo, initialZoom: 15, onLongPress: (tap, punto) => setState(() { if (_ruta.length >= 2) { _ruta = [punto]; _opciones = []; _kms = []; } else { _ruta = [..._ruta, punto]; } })),
           children: [
-            if (_provOffline != null) capaOffline(_provOffline)
+            if (_provOffline != null && _usarOffline) capaOffline(_provOffline)
               else TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.rutas4x4.app'),
             if (_guardada.length > 1)
               PolylineLayer(polylines: [
