@@ -298,7 +298,7 @@ class _Estado extends State<PantallaMapa> {
     final criterios = <List<dynamic>>[
       ['Más rápida', <String, dynamic>{}],
       ['Más corta', <String, dynamic>{'shortest': true}],
-      ['Sin autovías ni peajes', <String, dynamic>{'use_highways': 0, 'use_tolls': 0}],
+      ['Sin autovía/peaje', <String, dynamic>{'use_highways': 0.2, 'use_tolls': 0}],
     ];
     List<LatLng> dec(String t) {
       final pts = <LatLng>[];
@@ -451,7 +451,7 @@ Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(p
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Transform.translate(offset: const Offset(0, 0), child: _siguiendo?null:_opciones.isEmpty
         ? SizedBox(height: 36, child: FilledButton(style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), onPressed: _tresOpciones, child: const Text('3 opciones', style: TextStyle(fontSize: 14))))
-        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_etiquetas[i]+'\n'+_mins[i].round().toString()+' min · '+_kms[i].toStringAsFixed(1)+' km', textAlign: TextAlign.center)))])),
+        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 12), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_etiquetas[i]+'\n'+_mins[i].round().toString()+' min · '+_kms[i].toStringAsFixed(1)+' km', textAlign: TextAlign.center)))])),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
