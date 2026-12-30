@@ -323,7 +323,7 @@ class _Estado extends State<PantallaMapa> {
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
-      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 104, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 52), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
+      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 64, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
         IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
@@ -393,4 +393,29 @@ class _Estado extends State<PantallaMapa> {
     );
   }
 }
-class _Camo extends CustomPainter{const _Camo();@override void paint(Canvas c,Size s){c.drawRect(Offset.zero&s,Paint()..color=const Color(0xFF2E3B1F));const cols=[Color(0xFF556B2F),Color(0xFF6B7F3E),Color(0xFF3B2F1E),Color(0xFF1E2A12),Color(0xFF8A7D4F)];for(var i=0;i<70;i++){final x=(i*73.7)%(s.width+60)-30;final y=(i*37.3)%(s.height+30)-15;final r=18.0+(i*13)%34;c.drawOval(Rect.fromCenter(center:Offset(x,y),width:r*2.2,height:r),Paint()..color=cols[i%cols.length]);}}@override bool shouldRepaint(_Camo o)=>false;}
+class _Camo extends CustomPainter {
+  const _Camo();
+  @override
+  void paint(Canvas c, Size s) {
+    c.clipRect(Offset.zero & s);
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF565C33));
+    const cols = [Color(0xFF3E4A24), Color(0xFF6B7043), Color(0xFF2F3A1E), Color(0xFF7A6A45), Color(0xFF4A3B26), Color(0xFF8A855F)];
+    const pts = [1.0,0.0, 0.7,0.45, 0.15,0.75, -0.55,0.55, -1.0,0.1, -0.75,-0.5, -0.1,-0.8, 0.55,-0.55];
+    for (var i = 0; i < 110; i++) {
+      final x = (i * 61.7) % (s.width + 40) - 20;
+      final y = (i * 29.3) % (s.height + 24) - 12;
+      final r = 9.0 + (i * 17) % 20;
+      final p = Path();
+      for (var j = 0; j < pts.length; j += 2) {
+        final wob = 0.75 + ((i + j) * 37 % 50) / 100;
+        final px = x + pts[j] * r * 1.7 * wob;
+        final py = y + pts[j + 1] * r * wob;
+        if (j == 0) { p.moveTo(px, py); } else { p.lineTo(px, py); }
+      }
+      p.close();
+      c.drawPath(p, Paint()..color = cols[i % cols.length]);
+    }
+  }
+  @override
+  bool shouldRepaint(_Camo o) => false;
+}
