@@ -357,11 +357,11 @@ class _Estado extends State<PantallaMapa> {
                       color: Colors.blue, size: 36))
             ]),
           ]),
+Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),Positioned(right:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),]),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: _siguiendo?null:_opciones.isEmpty
         ? FloatingActionButton.extended(onPressed: _tresOpciones, label: const Text('3 opciones'))
         : Row(mainAxisSize: MainAxisSize.min, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))]),
-Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),Positioned(right:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),]),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
