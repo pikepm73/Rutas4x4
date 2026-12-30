@@ -318,6 +318,22 @@ class _Estado extends State<PantallaMapa> {
     final vistas = <String, int>{};
     for (final c in criterios) {
       try {
+        if ((c[0] as String).startsWith('Sin')) {
+          final cli2 = HttpClient();
+          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=car-eco&alternativeidx=0&format=geojson');
+          final req2 = await cli2.getUrl(uri);
+          final resp2 = await req2.close();
+          final txt2 = await resp2.transform(utf8.decoder).join();
+          cli2.close();
+          final f = (jsonDecode(txt2)['features'] as List).first;
+          final coords = f['geometry']['coordinates'] as List;
+          rutas.add(coords.map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList());
+          kms.add(double.parse(f['properties']['track-length'].toString()) / 1000);
+          mins.add(double.parse(f['properties']['total-time'].toString()) / 60);
+          etiquetas.add(c[0] as String);
+          continue;
+        }
+
         final cli = HttpClient();
         final req = await cli.postUrl(Uri.parse('https://valhalla1.openstreetmap.de/route'));
         req.headers.contentType = ContentType.json;
