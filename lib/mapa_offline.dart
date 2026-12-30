@@ -10,8 +10,8 @@ import 'package:vector_tile_renderer/vector_tile_renderer.dart';
 import 'estilo_mapa.dart';
 
 // TODO: URL del andalucia.mbtiles
-const urlMapa = 'https://github.com/pikepm73/Rutas4x4/releases/download/mapas/andalucia.mbtiles';
-const nombreMapa = 'andalucia.mbtiles';
+const urlMapa = 'https://github.com/pikepm73/Rutas4x4/releases/download/mapas/andalucia_v2.mbtiles';
+const nombreMapa = 'andalucia_v2.mbtiles';
 
 Future<File> archivoMapa() async {
   final dir = await getApplicationDocumentsDirectory();
