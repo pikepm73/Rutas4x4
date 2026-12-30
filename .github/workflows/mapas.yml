@@ -1,0 +1,31 @@
+name: Generar mapas offline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  andalucia:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar extracto de Andalucia
+        run: wget -q https://download.geofabrik.de/europe/spain/andalucia-latest.osm.pbf -O andalucia.osm.pbf
+
+      - name: Descargar Planetiler
+        run: wget -q https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
+
+      - name: Generar andalucia.mbtiles
+        run: java -Xmx6g -jar planetiler.jar --osm-path=andalucia.osm.pbf --download --output=andalucia.mbtiles
+
+      - name: Mostrar tamano
+        run: ls -lh andalucia.mbtiles
+
+      - name: Subir a la release mapas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mapas --repo ${{ github.repository }} || \
+            gh release create mapas --repo ${{ github.repository }} --title "Mapas offline" --notes "Mapas para descargar desde la app"
+          gh release upload mapas andalucia.mbtiles --repo ${{ github.repository }} --clobber
