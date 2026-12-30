@@ -61,7 +61,7 @@ class _Estado extends State<PantallaMapa> {
 
   Future<void> _cargar() async {
     final p = await SharedPreferences.getInstance();
-    setState(() => _rutas = jsonDecode(p.getString('rutas') ?? '[]'));
+    setState(() => _rutas=(jsonDecode(p.getString('rutas')??'[]') as List).whereType<Map>().toList());
   }
 
   Future<void> _disco() async {
@@ -211,7 +211,7 @@ class _Estado extends State<PantallaMapa> {
   void _cargarGpx(String txt){ final nm=RegExp(r'<name>([^<]+)</name>').firstMatch(txt)?.group(1)?.trim(); if(nm!=null&&nm.isNotEmpty&&nm!='Ruta')_nombreRuta=nm;
     final pts=RegExp(r'lat="([\-0-9.]+)" lon="([\-0-9.]+)"').allMatches(txt).map((m)=>LatLng(double.parse(m.group(1)!),double.parse(m.group(2)!))).toList();
     if (pts.isEmpty) return;
-    setState((){ _ruta=pts; _rutas=[pts]; _opciones=[]; });
+    setState((){ _ruta=pts; _guardada=pts; _opciones=[]; });
     _mapa.move(pts.first,13);
   }
   Future<void> _importarGpx() async {
