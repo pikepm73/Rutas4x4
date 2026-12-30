@@ -208,7 +208,7 @@ class _Estado extends State<PantallaMapa> {
   }
 
   
-  void _cargarGpx(String txt){
+  void _cargarGpx(String txt){ final nm=RegExp(r'<name>([^<]+)</name>').firstMatch(txt)?.group(1)?.trim(); if(nm!=null&&nm.isNotEmpty&&nm!='Ruta')_nombreRuta=nm;
     final pts=RegExp(r'lat="([\-0-9.]+)" lon="([\-0-9.]+)"').allMatches(txt).map((m)=>LatLng(double.parse(m.group(1)!),double.parse(m.group(2)!))).toList();
     if (pts.isEmpty) return;
     setState((){ _ruta=pts; _rutas=[pts]; _opciones=[]; });
@@ -310,7 +310,7 @@ class _Estado extends State<PantallaMapa> {
   Future<void> _exportarGpx() async {
     final nombre=_nombreRuta.replaceAll(" ","").replaceAll("/","");
     final pts=_ruta.isNotEmpty?_ruta:_guardada; if (pts.isEmpty) return;
-    final b=StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rutas4x4" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ruta</name><trkseg>\n');
+    final b=StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rutas4x4" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>$nombre</name><trkseg>\n');
     for (final q in pts) b.writeln('<trkpt lat="${q.latitude}" lon="${q.longitude}"></trkpt>');
     b.write('</trkseg></trk></gpx>');
     final dir=await getTemporaryDirectory();
@@ -322,7 +322,7 @@ class _Estado extends State<PantallaMapa> {
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rutas4x4'), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
+      appBar: AppBar(toolbarHeight: 104, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 52), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
         IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
