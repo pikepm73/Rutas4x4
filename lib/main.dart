@@ -297,7 +297,7 @@ class _Estado extends State<PantallaMapa> {
     final a = _ruta.first, b = _ruta.last;
     final criterios = <List<dynamic>>[
       ['Más rápida', <String, dynamic>{}],
-      ['Más corta', <String, dynamic>{'shortest': true}],
+      ['Más corta', <String, dynamic>{'shortest': true, 'exclude_unpaved': true}],
       ['Sin autovía/peaje', <String, dynamic>{'use_highways': 0.2, 'use_tolls': 0}],
     ];
     List<LatLng> dec(String t) {
