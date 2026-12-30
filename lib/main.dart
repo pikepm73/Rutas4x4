@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'mapa_offline.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,6 +43,8 @@ class _Estado extends State<PantallaMapa> {
   List<LatLng> _guardada = [];
   List<dynamic> _rutas = [];
   bool _grabando = false;
+  dynamic _provOffline;
+  String _mensajeMapa = '';
   bool _siguiendo = false;
   double _metros = 0;
   double _aRuta = 0;
@@ -53,6 +56,7 @@ class _Estado extends State<PantallaMapa> {
   @override
   void initState() {
     super.initState();
+    _prepararMapa();
     const canal=MethodChannel('rutas4x4/gpx');
     canal.setMethodCallHandler((c) async { if (c.method=='gpx' && c.arguments is String) _cargarGpx(c.arguments as String); });
     canal.invokeMethod<String>('getGpx').then((t){ if (t!=null) _cargarGpx(t); });
@@ -321,6 +325,49 @@ class _Estado extends State<PantallaMapa> {
     await SharePlus.instance.share(ShareParams(files:[XFile(f.path, name:'$nombre.gpx', mimeType:'application/xml')], subject:'Ruta GPX'));
   }
 
+  Future<void> _prepararMapa() async {
+    if (await mapaDescargado()) {
+      final p = await proveedorMapa();
+      if (mounted) setState(() => _provOffline = p);
+      return;
+    }
+    if (!mounted) return;
+    final bajar = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Mapa offline'),
+        content: const Text(
+            'Descargar el mapa de Andalucía (181 MB) para usarlo sin cobertura. Mejor con wifi.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Ahora no')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Descargar')),
+        ],
+      ),
+    );
+    if (bajar != true) return;
+    try {
+      await descargarMapa((p) {
+        if (mounted) {
+          setState(() =>
+              _mensajeMapa = 'Descargando mapa ${(p * 100).toStringAsFixed(0)}%');
+        }
+      });
+      final prov = await proveedorMapa();
+      if (mounted) {
+        setState(() {
+          _provOffline = prov;
+          _mensajeMapa = 'Mapa offline listo';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _mensajeMapa = 'Error descargando mapa: $e');
+    }
+  }
+
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
@@ -332,10 +379,8 @@ class _Estado extends State<PantallaMapa> {
           mapController: _mapa,
           options: MapOptions(initialCenter: _yo, initialZoom: 15, onLongPress: (tap, punto) => setState(() { if (_ruta.length >= 2) { _ruta = [punto]; _opciones = []; _kms = []; } else { _ruta = [..._ruta, punto]; } })),
           children: [
-            TileLayer(
-                urlTemplate:
-                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.pikepm73.rutas4x4'),
+            if (_provOffline != null) capaOffline(_provOffline)
+              else TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.rutas4x4.app'),
             if (_guardada.length > 1)
               PolylineLayer(polylines: [
                 Polyline(
@@ -357,6 +402,7 @@ class _Estado extends State<PantallaMapa> {
                       color: Colors.blue, size: 36))
             ]),
           ]),
+if (_mensajeMapa.isNotEmpty) Positioned(top:90,left:16,right:16,child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(_mensajeMapa)))),
 Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),Positioned(right:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),]),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Transform.translate(offset: const Offset(0, 0), child: _siguiendo?null:_opciones.isEmpty
