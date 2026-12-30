@@ -26,7 +26,7 @@ class MiApp extends StatelessWidget {
       title: 'Rutas 4x4',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: const Color(0xFF6B7F3E), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF14180F), appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF2E3B1F), foregroundColor: Color(0xFFE8E3C8)), floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Color(0xFF556B2F), foregroundColor: Color(0xFFF2EED8))),
-      home: const PantallaMapa());
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(0.85)), child: child!), home: const PantallaMapa());
 }
 
 class PantallaMapa extends StatefulWidget {
