@@ -393,4 +393,4 @@ class _Estado extends State<PantallaMapa> {
     );
   }
 }
-class _Camo extends CustomPainter{const _Camo();@override void paint(Canvas c,Size s){c.drawRect(Offset.zero\&s,Paint()..color=const Color(0xFF2E3B1F));const cols=[Color(0xFF556B2F),Color(0xFF6B7F3E),Color(0xFF3B2F1E),Color(0xFF1E2A12),Color(0xFF8A7D4F)];for(var i=0;i<70;i++){final x=(i*73.7)%(s.width+60)-30;final y=(i*37.3)%(s.height+30)-15;final r=18.0+(i*13)%34;c.drawOval(Rect.fromCenter(center:Offset(x,y),width:r*2.2,height:r),Paint()..color=cols[i%cols.length]);}}@override bool shouldRepaint(_Camo o)=>false;}
+class _Camo extends CustomPainter{const _Camo();@override void paint(Canvas c,Size s){c.drawRect(Offset.zero&s,Paint()..color=const Color(0xFF2E3B1F));const cols=[Color(0xFF556B2F),Color(0xFF6B7F3E),Color(0xFF3B2F1E),Color(0xFF1E2A12),Color(0xFF8A7D4F)];for(var i=0;i<70;i++){final x=(i*73.7)%(s.width+60)-30;final y=(i*37.3)%(s.height+30)-15;final r=18.0+(i*13)%34;c.drawOval(Rect.fromCenter(center:Offset(x,y),width:r*2.2,height:r),Paint()..color=cols[i%cols.length]);}}@override bool shouldRepaint(_Camo o)=>false;}
