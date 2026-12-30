@@ -1,5 +1,7 @@
 name: Build APK
 on: [push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,7 +18,10 @@ jobs:
       - run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > upload-keystore.jks
       - run: flutter pub get
       - run: flutter build apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Rutas4x4-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk Rutas4x4.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Rutas4x4.apk --title Rutas4x4 --notes "Ultima compilacion"
