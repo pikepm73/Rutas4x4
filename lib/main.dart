@@ -324,11 +324,11 @@ class _Estado extends State<PantallaMapa> {
   Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
-      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 64, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
+      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('Rutas4x4'))), actions: [IconButton(icon: const Icon(Icons.restart_alt), tooltip: 'Reiniciar', onPressed: ()=>setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;})),IconButton(icon: const Icon(Icons.save), tooltip: 'Guardar', onPressed: () { if (_ruta.length > 1) _pedirNombre(); }),IconButton(icon: const Icon(Icons.share), tooltip: 'GPX', onPressed: _exportarGpx),
         IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
-      body: FlutterMap(
+      body: Stack(children: [FlutterMap(
           mapController: _mapa,
           options: MapOptions(initialCenter: _yo, initialZoom: 15, onLongPress: (tap, punto) => setState(() { if (_ruta.length >= 2) { _ruta = [punto]; _opciones = []; _kms = []; } else { _ruta = [..._ruta, punto]; } })),
           children: [
@@ -361,6 +361,7 @@ class _Estado extends State<PantallaMapa> {
       floatingActionButton: _siguiendo?null:_opciones.isEmpty
         ? FloatingActionButton.extended(onPressed: _tresOpciones, label: const Text('3 opciones'))
         : Row(mainAxisSize: MainAxisSize.min, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))]),
+Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),Positioned(right:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),]),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
