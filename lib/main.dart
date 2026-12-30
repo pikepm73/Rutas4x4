@@ -180,7 +180,7 @@ class _Estado extends State<PantallaMapa> {
   Future<void> _pedirNombre() async {
     final hoy = DateTime.now();
     final control =
-        TextEditingController(text: 'Ruta ${hoy.day}/${hoy.month}');
+        TextEditingController(text: _nombreRuta!='ruta'?_nombreRuta:'Ruta ${hoy.day}/${hoy.month}');
     final nombre = await showDialog<String>(
         context: context,
         builder: (c) => AlertDialog(
@@ -199,7 +199,7 @@ class _Estado extends State<PantallaMapa> {
                 ]));
     if (nombre == null) return;
     final nom = nombre.trim().isEmpty ? 'Ruta sin nombre' : nombre.trim();
-    setState(() => _rutas.add({
+    _nombreRuta=nom; setState(() => _rutas.add({
           'nombre': nom,
           'metros': _metros,
           'puntos': _ruta.map((p) => [p.latitude, p.longitude]).toList(),
