@@ -44,6 +44,8 @@ class _Estado extends State<PantallaMapa> {
   List<LatLng> _ruta = [];
   List<List<LatLng>> _opciones = [];
   List<double> _kms = [];
+  List<String> _etiquetas = [];
+  List<double> _mins = [];
   List<LatLng> _guardada = [];
   List<dynamic> _rutas = [];
   bool _grabando = false;
@@ -292,28 +294,60 @@ class _Estado extends State<PantallaMapa> {
   String _nombreRuta='ruta';
   Future<void> _tresOpciones() async {
     if (_ruta.length < 2) return;
-    final a=_ruta.first, b=_ruta.last;
-    final dx=b.longitude-a.longitude, dy=b.latitude-a.latitude;
-    final mx=(a.longitude+b.longitude)/2, my=(a.latitude+b.latitude)/2;
-    try{
-      final todas=[];
-      for (final f in [0.0,0.10,-0.10]) {
-        final via = f==0 ? '' : '${mx-dy*f},${my+dx*f};';
-        final url=Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};$via${b.longitude},${b.latitude}?overview=full&geometries=geojson');
-        final req=await HttpClient().getUrl(url);
-        final res=await req.close();
-        final txt=await res.transform(utf8.decoder).join();
-        final d=jsonDecode(txt);
-        if (d['routes']!=null && d['routes'].isNotEmpty) todas.add(d['routes'][0]);
+    final a = _ruta.first, b = _ruta.last;
+    final criterios = <List<dynamic>>[
+      ['Más rápida', <String, dynamic>{}],
+      ['Más corta', <String, dynamic>{'shortest': true}],
+      ['Sin autovías ni peajes', <String, dynamic>{'use_highways': 0, 'use_tolls': 0}],
+    ];
+    List<LatLng> dec(String t) {
+      final pts = <LatLng>[];
+      var i = 0, lat = 0, lon = 0;
+      while (i < t.length) {
+        for (var k = 0; k < 2; k++) {
+          var shift = 0, res = 0, byte = 0;
+          do { byte = t.codeUnitAt(i++) - 63; res |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20);
+          final d = (res & 1) != 0 ? ~(res >> 1) : (res >> 1);
+          if (k == 0) { lat += d; } else { lon += d; }
+        }
+        pts.add(LatLng(lat / 1e6, lon / 1e6));
       }
-      final data={'routes':todas};
-      final rutas=<List<LatLng>>[]; final kms=<double>[];
-      for(final r in data['routes']!){
-        kms.add((r['distance'] as num)/1000);
-        rutas.add([for(final c in r['geometry']['coordinates']) LatLng((c[1] as num).toDouble(),(c[0] as num).toDouble())]);
-      }
-      setState((){_opciones=rutas; _elegida=0;_kms=kms;if(rutas.isNotEmpty)_ruta=rutas.first;});
-    }catch(e){ if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Sin ruta: $e'))); }
+      return pts;
+    }
+    final rutas = <List<LatLng>>[], kms = <double>[], mins = <double>[], etiquetas = <String>[];
+    final vistas = <String, int>{};
+    for (final c in criterios) {
+      try {
+        final cli = HttpClient();
+        final req = await cli.postUrl(Uri.parse('https://valhalla1.openstreetmap.de/route'));
+        req.headers.contentType = ContentType.json;
+        req.write(jsonEncode({
+          'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}],
+          'costing': 'auto',
+          'costing_options': {'auto': c[1]},
+          'units': 'km',
+        }));
+        final resp = await req.close();
+        final txt = await resp.transform(utf8.decoder).join();
+        cli.close();
+        final trip = jsonDecode(txt)['trip'];
+        final shape = trip['legs'][0]['shape'] as String;
+        if (vistas.containsKey(shape)) {
+          etiquetas[vistas[shape]!] += ' · ' + (c[0] as String);
+          continue;
+        }
+        vistas[shape] = rutas.length;
+        rutas.add(dec(shape));
+        kms.add((trip['summary']['length'] as num).toDouble());
+        mins.add((trip['summary']['time'] as num).toDouble() / 60);
+        etiquetas.add(c[0] as String);
+      } catch (_) {}
+    }
+    if (!mounted || rutas.isEmpty) return;
+    setState(() {
+      _opciones = rutas; _kms = kms; _mins = mins; _etiquetas = etiquetas;
+      _elegida = 0; _ruta = rutas.first; _metros = kms.first * 1000;
+    });
   }
 
 
@@ -417,7 +451,7 @@ Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(p
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Transform.translate(offset: const Offset(0, 0), child: _siguiendo?null:_opciones.isEmpty
         ? SizedBox(height: 36, child: FilledButton(style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), onPressed: _tresOpciones, child: const Text('3 opciones', style: TextStyle(fontSize: 14))))
-        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))])),
+        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_etiquetas[i]+'\n'+_mins[i].round().toString()+' min · '+_kms[i].toStringAsFixed(1)+' km', textAlign: TextAlign.center)))])),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
