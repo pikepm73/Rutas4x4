@@ -219,7 +219,7 @@ class _Estado extends State<PantallaMapa> {
         type: FileType.custom, allowedExtensions: ['gpx','bin','xml']);
     if (res == null) return;
     final txt = utf8.decode(await res.readAsBytes(), allowMalformed: true);
-    _nombreRuta="ruta"; final nm=RegExp(r"<name>([^<]+)</name>").firstMatch(txt)?.group(1)?.trim(); if(nm!=null&&nm.isNotEmpty&&nm!="Ruta")_nombreRuta=nm; else if(!res.name.startsWith("DOC-"))_nombreRuta=res.name.replaceAll(RegExp(r".(gpx|bin|xml)$",caseSensitive:false),"");
+    _nombreRuta="ruta"; final nm2=RegExp(r"<name>([^<]+)</name>").firstMatch(txt)?.group(1)?.trim(); if(nm2!=null&&nm2.isNotEmpty&&nm2!="Ruta")_nombreRuta=nm2; else if(!res.name.startsWith("DOC-"))_nombreRuta=res.name.replaceAll(RegExp(r".(gpx|bin|xml)$",caseSensitive:false),"");
     final pts = <LatLng>[];
     for (final m in RegExp(r'<(?:trkpt|rtept|wpt)[^>]*lat="([-0-9.]+)"[^>]*lon="([-0-9.]+)"').allMatches(txt)) {
       pts.add(LatLng(double.parse(m.group(1)!), double.parse(m.group(2)!)));
