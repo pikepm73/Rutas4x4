@@ -338,8 +338,8 @@ class _Estado extends State<PantallaMapa> {
     final vistas = <String, int>{};
     for (final c in criterios) {
       try {
-        if (((c[0] as String).startsWith('Sin')) || (_evitarZbe && (c[0] as String).contains('corta'))) {
-          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=moped&alternativeidx=0&format=geojson${_evitarZbe?'&nogos=${_nogos(a,b)}':''}');
+        if ((c[0] as String).startsWith('Sin')) {
+          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=moped&alternativeidx=0&format=geojson');
         String txt2 = '';
         for (int intento = 0; intento < 3; intento++) {
           try {
