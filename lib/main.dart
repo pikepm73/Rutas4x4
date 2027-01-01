@@ -36,6 +36,7 @@ List _desvios(dynamic a,dynamic b){
  return out;
 }
 
+String _nogos(dynamic a,dynamic b){var r=<String>[];for(var p in zbePoligonos){double x=0,y=0;for(var q in p){x+=q[0];y+=q[1];}x/=p.length;y/=p.length;if(x<(a.longitude<b.longitude?a.longitude:b.longitude)-0.5||x>(a.longitude>b.longitude?a.longitude:b.longitude)+0.5||y<(a.latitude<b.latitude?a.latitude:b.latitude)-0.5||y>(a.latitude>b.latitude?a.latitude:b.latitude)+0.5)continue;double m=0;for(var q in p){var d=(q[0]-x).abs()*85000;if(d>m)m=d;d=(q[1]-y).abs()*111000;if(d>m)m=d;}r.add('$x,$y,${m.round()}');}return r.join('|');}
 void main() { WidgetsFlutterBinding.ensureInitialized(); SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky); runApp(const MiApp()); }
 
 class MiApp extends StatelessWidget {
@@ -337,8 +338,8 @@ class _Estado extends State<PantallaMapa> {
     final vistas = <String, int>{};
     for (final c in criterios) {
       try {
-        if ((c[0] as String).startsWith('Sin')) {
-          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=moped&alternativeidx=0&format=geojson');
+        if (((c[0] as String).startsWith('Sin')) || (_evitarZbe && (c[0] as String).contains('corta'))) {
+          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=moped&alternativeidx=0&format=geojson${_evitarZbe?'&nogos=${_nogos(a,b)}':''}');
         String txt2 = '';
         for (int intento = 0; intento < 3; intento++) {
           try {
@@ -368,7 +369,6 @@ class _Estado extends State<PantallaMapa> {
           'costing': 'auto',
           'costing_options': {'auto': c[1]},
           'units': 'km',
-        if (_evitarZbe) 'exclude_polygons': zbePoligonos.where((p)=>p.any((q)=>q[0]>=(a.longitude<b.longitude?a.longitude:b.longitude)-0.5&&q[0]<=(a.longitude>b.longitude?a.longitude:b.longitude)+0.5&&q[1]>=(a.latitude<b.latitude?a.latitude:b.latitude)-0.5&&q[1]<=(a.latitude>b.latitude?a.latitude:b.latitude)+0.5)).toList(),
         }));
         final resp = await req.close();
         final txt = await resp.transform(utf8.decoder).join();
