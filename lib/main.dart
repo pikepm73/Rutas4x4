@@ -337,9 +337,9 @@ class _Estado extends State<PantallaMapa> {
     final vistas = <String, int>{};
     for (final c in criterios) {
       try {
-        if ((c[0] as String).startsWith('Nunca')) {
+        if ((c[0] as String).startsWith('Sin')) {
           final cli2 = HttpClient();
-          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=car-eco&alternativeidx=0&format=geojson');
+          final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=moped&alternativeidx=0&format=geojson');
           final req2 = await cli2.getUrl(uri);
           final resp2 = await req2.close();
           final txt2 = await resp2.transform(utf8.decoder).join();
