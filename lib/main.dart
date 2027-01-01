@@ -14,6 +14,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'mapa_offline.dart';
 import 'capas_mapa.dart';
+import 'zbe.dart';
+List _zbeCerca(dynamic a,dynamic b){var x1=a.longitude<b.longitude?a.longitude:b.longitude;var x2=a.longitude>b.longitude?a.longitude:b.longitude;var y1=a.latitude<b.latitude?a.latitude:b.latitude;var y2=a.latitude>b.latitude?a.latitude:b.latitude;return zbePoligonos.where((p)=>p.any((c)=>c[0]>x1-0.6&&c[0]<x2+0.6&&c[1]>y1-0.6&&c[1]<y2+0.6)).toList();}
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,7 +53,7 @@ class _Estado extends State<PantallaMapa> {
   bool _grabando = false;
   dynamic _provOffline;
   String _mensajeMapa = '';
-  bool _siguiendo = false;
+  bool _evitarZbe = false; bool _siguiendo = false;
   double _metros = 0;
   double _aRuta = 0;
   double _rumbo = 0;
@@ -338,7 +340,7 @@ class _Estado extends State<PantallaMapa> {
         final req = await cli.postUrl(Uri.parse('https://valhalla1.openstreetmap.de/route'));
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode({
-          'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}],
+          'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}], if (_evitarZbe) 'exclude_polygons': _zbeCerca(a,b),
           'costing': 'auto',
           'costing_options': {'auto': c[1]},
           'units': 'km',
@@ -431,7 +433,7 @@ class _Estado extends State<PantallaMapa> {
               activas: _capasActivas,
               onChanged: (b,a) => setState(() { _mapaBase=b; _capasActivas=a; }))),
           IconButton(icon: Icon(_usarOffline ? Icons.cloud_off : Icons.cloud), tooltip: _usarOffline ? 'Offline: tocar para online' : 'Online: tocar para offline', onPressed: () => setState(() => _usarOffline = !_usarOffline)),
-            IconButton(
+            IconButton(tooltip:'Evitar ZBE',icon:Icon(Icons.eco,color:_evitarZbe?Colors.green:Colors.grey),onPressed:()=>setState(()=>_evitarZbe=!_evitarZbe)),IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
       body: Stack(children: [FlutterMap(
