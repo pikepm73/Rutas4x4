@@ -317,7 +317,7 @@ class _Estado extends State<PantallaMapa> {
     final criterios = <List<dynamic>>[
       ['Más rápida', <String, dynamic>{}],
       ['Más corta', <String, dynamic>{'use_distance': 1, 'exclude_unpaved': true, 'use_tracks': 0}],
-      ['Sin autovía/peaje', <String, dynamic>{'use_highways': 0.2, 'use_tolls': 0}],
+      ['Sin autovía/peaje', <String, dynamic>{'use_highways': 0, 'use_tolls': 0}],
     ];
     List<LatLng> dec(String t) {
       final pts = <LatLng>[];
@@ -337,7 +337,7 @@ class _Estado extends State<PantallaMapa> {
     final vistas = <String, int>{};
     for (final c in criterios) {
       try {
-        if ((c[0] as String).startsWith('Sin')) {
+        if ((c[0] as String).startsWith('Nunca')) {
           final cli2 = HttpClient();
           final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=car-eco&alternativeidx=0&format=geojson');
           final req2 = await cli2.getUrl(uri);
