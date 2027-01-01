@@ -338,12 +338,19 @@ class _Estado extends State<PantallaMapa> {
     for (final c in criterios) {
       try {
         if ((c[0] as String).startsWith('Sin')) {
-          final cli2 = HttpClient();
           final uri = Uri.parse('https://brouter.de/brouter?lonlats=${a.longitude},${a.latitude};${b.longitude},${b.latitude}&profile=moped&alternativeidx=0&format=geojson');
-          final req2 = await cli2.getUrl(uri);
-          final resp2 = await req2.close();
-          final txt2 = await resp2.transform(utf8.decoder).join();
-          cli2.close();
+        String txt2 = '';
+        for (int intento = 0; intento < 3; intento++) {
+          try {
+            final cli2 = HttpClient();
+            final req2 = await cli2.getUrl(uri);
+            final resp2 = await req2.close();
+            txt2 = await resp2.transform(utf8.decoder).join();
+            cli2.close();
+            if (txt2.trimLeft().startsWith('{')) break;
+          } catch (_) {}
+          await Future.delayed(const Duration(seconds: 2));
+        }
           final f = (jsonDecode(txt2)['features'] as List).first;
           final coords = f['geometry']['coordinates'] as List;
           rutas.add(coords.map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList());
