@@ -1,0 +1,479 @@
+import 'dart:ui' as ui;
+import 'dart:io';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'mapa_offline.dart';
+import 'capas_mapa.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() { WidgetsFlutterBinding.ensureInitialized(); SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky); runApp(const MiApp()); }
+
+class MiApp extends StatelessWidget {
+  const MiApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+      title: 'Rutas 4x4',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: const Color(0xFF6B7F3E), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFF14180F), appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF2E3B1F), foregroundColor: Color(0xFFE8E3C8)), floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Color(0xFF556B2F), foregroundColor: Color(0xFFF2EED8))),
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(0.85)), child: child!), home: const PantallaMapa());
+}
+
+class PantallaMapa extends StatefulWidget {
+  const PantallaMapa({super.key});
+  @override
+  State<PantallaMapa> createState() => _Estado();
+}
+
+class _Estado extends State<PantallaMapa> {
+  bool _usarOffline = false;
+  String _mapaBase = 'osm';
+  Set<String> _capasActivas = {};
+  final _mapa = MapController();
+  LatLng _yo = const LatLng(39.437, -0.465);
+  List<LatLng> _ruta = [];
+  List<List<LatLng>> _opciones = [];
+  List<double> _kms = [];
+  List<LatLng> _guardada = [];
+  List<dynamic> _rutas = [];
+  bool _grabando = false;
+  dynamic _provOffline;
+  String _mensajeMapa = '';
+  bool _siguiendo = false;
+  double _metros = 0;
+  double _aRuta = 0;
+  double _rumbo = 0;
+  bool _avisado = false;
+  double _hecho = 0;
+  StreamSubscription<Position>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepararMapa();
+    const canal=MethodChannel('rutas4x4/gpx');
+    canal.setMethodCallHandler((c) async { if (c.method=='gpx' && c.arguments is String) _cargarGpx(c.arguments as String); });
+    canal.invokeMethod<String>('getGpx').then((t){ if (t!=null) _cargarGpx(t); });
+    _cargar();
+    _ubicar();
+  }
+
+  Future<void> _cargar() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() => _rutas=(jsonDecode(p.getString('rutas')??'[]') as List).whereType<Map>().toList());
+  }
+
+  Future<void> _disco() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('rutas', jsonEncode(_rutas));
+  }
+
+  Future<bool> _permiso() async {
+    if (!await Geolocator.isLocationServiceEnabled()) return false;
+    var p = await Geolocator.checkPermission();
+    if (p == LocationPermission.denied) {
+      p = await Geolocator.requestPermission();
+    }
+    return p == LocationPermission.always ||
+        p == LocationPermission.whileInUse;
+  }
+
+  Future<void> _ubicar() async {
+    if (!await _permiso()) return;
+    final pos = await Geolocator.getCurrentPosition();
+    setState(() => _yo = LatLng(pos.latitude, pos.longitude));
+    _mapa.move(_yo, 15);
+  }
+
+  void _actualizarGuia() {
+    if (_guardada.isEmpty) return;
+    var cerca = 0;
+    var minima = double.infinity;
+    for (var i = 0; i < _guardada.length; i++) {
+      final d = Geolocator.distanceBetween(_yo.latitude, _yo.longitude,
+          _guardada[i].latitude, _guardada[i].longitude);
+      if (d < minima) {
+        minima = d;
+        cerca = i;
+      }
+    }
+    var hecho = 0.0;
+    for (var i = 1; i <= cerca; i++) {
+      hecho += Geolocator.distanceBetween(
+          _guardada[i - 1].latitude,
+          _guardada[i - 1].longitude,
+          _guardada[i].latitude,
+          _guardada[i].longitude);
+    }
+    final destino =
+        _guardada[math.min(cerca + 3, _guardada.length - 1)];
+    setState(() {
+      _aRuta = minima; if (_aRuta > 50 && _avisado == false) { _avisado = true; HapticFeedback.heavyImpact(); } if (_aRuta < 40) _avisado = false;
+      _hecho = hecho;
+      _rumbo = Geolocator.bearingBetween(_yo.latitude, _yo.longitude,
+          destino.latitude, destino.longitude);
+    });
+  }
+
+  Future<void> _seguir(Map r) async {
+    _nombreRuta='${r['nombre']??'ruta'}';
+    if (!await _permiso()) return;
+    await _sub?.cancel();
+    setState(() {
+      _guardada = (r['puntos'] as List)
+          .map((p) =>
+              LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()))
+          .toList();
+      _ruta.clear();
+      _metros = (r['metros'] as num).toDouble();
+      _grabando = false;
+      _siguiendo = true;
+    });
+    _actualizarGuia();
+    _sub = Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.best, distanceFilter: 3))
+        .listen((pos) {
+      setState(() => _yo = LatLng(pos.latitude, pos.longitude));
+      _actualizarGuia();
+      _mapa.move(_yo, _mapa.camera.zoom);
+    });
+  }Future<void> _pararGuia() async {
+    await _sub?.cancel();
+    setState(() => _siguiendo = false);
+  }
+
+  Future<void> _grabar() async {
+    if (_grabando) {
+      await _sub?.cancel();
+      setState(() => _grabando = false);
+      if (_ruta.length > 1) _pedirNombre();
+      return;
+    }
+    if (!await _permiso()) return;
+    await _sub?.cancel();
+    setState(() {
+      _ruta.clear();
+      _guardada = [];
+      _metros = 0;
+      _siguiendo = false;
+      _grabando = true;
+    });
+    _sub = Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.best, distanceFilter: 5))
+        .listen((pos) {
+      final punto = LatLng(pos.latitude, pos.longitude);
+      setState(() {
+        if (_ruta.isNotEmpty) {
+          _metros +=
+              const Distance().as(LengthUnit.Meter, _ruta.last, punto);
+        }
+        _ruta.add(punto);
+        _yo = punto;
+      });
+      _mapa.move(punto, _mapa.camera.zoom);
+    });
+  }
+
+  Future<void> _pedirNombre() async {
+    final hoy = DateTime.now();
+    final control =
+        TextEditingController(text: _nombreRuta!='ruta'?_nombreRuta:'Ruta ${hoy.day}/${hoy.month}');
+    final nombre = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+                title: const Text('Guardar ruta'),
+                content: TextField(
+                    controller: control,
+                    decoration:
+                        const InputDecoration(labelText: 'Nombre')),
+                actions: [IconButton(icon: const Icon(Icons.share), tooltip: "GPX", onPressed: _exportarGpx),
+                  TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('Descartar')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(c, control.text),
+                      child: const Text('Guardar')),
+                ]));
+    if (nombre == null) return;
+    final nom = nombre.trim().isEmpty ? 'Ruta sin nombre' : nombre.trim();
+    _nombreRuta=nom; setState(() => _rutas.add({
+          'nombre': nom,
+          'metros': _metros,
+          'puntos': _ruta.map((p) => [p.latitude, p.longitude]).toList(),
+        }));
+    await _disco();
+  }
+
+  
+  void _cargarGpx(String txt){ final nm=RegExp(r'<name>([^<]+)</name>').firstMatch(txt)?.group(1)?.trim(); if(nm!=null&&nm.isNotEmpty&&nm!='Ruta')_nombreRuta=nm;
+    final pts=RegExp(r'lat="([\-0-9.]+)" lon="([\-0-9.]+)"').allMatches(txt).map((m)=>LatLng(double.parse(m.group(1)!),double.parse(m.group(2)!))).toList();
+    if (pts.isEmpty) return;
+    setState((){ _ruta=pts; _guardada=pts; _opciones=[]; });
+    _mapa.move(pts.first,13);
+  }
+  Future<void> _importarGpx() async {
+    final res = await FilePicker.pickFile(
+        type: FileType.custom, allowedExtensions: ['gpx','bin','xml']);
+    if (res == null) return;
+    final txt = utf8.decode(await res.readAsBytes(), allowMalformed: true);
+    _nombreRuta="ruta"; final nm2=RegExp(r"<name>([^<]+)</name>").firstMatch(txt)?.group(1)?.trim(); if(nm2!=null&&nm2.isNotEmpty&&nm2!="Ruta")_nombreRuta=nm2; else if(!res.name.startsWith("DOC-"))_nombreRuta=res.name.replaceAll(RegExp(r".(gpx|bin|xml)$",caseSensitive:false),"");
+    final pts = <LatLng>[];
+    for (final m in RegExp(r'<(?:trkpt|rtept|wpt)[^>]*lat="([-0-9.]+)"[^>]*lon="([-0-9.]+)"').allMatches(txt)) {
+      pts.add(LatLng(double.parse(m.group(1)!), double.parse(m.group(2)!)));
+    }
+    if (pts.length < 2) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ese GPX no tiene puntos')));
+      return;
+    }
+    var metros = 0.0;
+    for (var i = 1; i < pts.length; i++) {
+      metros += Geolocator.distanceBetween(pts[i-1].latitude, pts[i-1].longitude, pts[i].latitude, pts[i].longitude);
+    }
+    final nm = RegExp(r'<name>([^<]+)</name>').firstMatch(txt)?.group(1)?.trim();
+    final nombre = (nm == null || nm.isEmpty)
+        ? res.name.replaceAll('.gpx', '') : nm;
+    setState(() {
+      _rutas.add({'nombre': nombre, 'metros': metros,
+        'puntos': pts.map((p) => [p.latitude, p.longitude]).toList()});
+      _ruta = pts; _metros = metros;
+    });
+    await _disco();
+    _mapa.move(pts.first, 14);
+  }
+
+  void _verRutas() {
+    showModalBottomSheet(
+        context: context,
+        builder: (c) => _rutas.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Todavia no tienes rutas guardadas.'))
+            : ListView.builder(
+                shrinkWrap: true,
+                itemCount: _rutas.length,
+                itemBuilder: (c, i) {
+                  final r = _rutas[i];
+                  return ListTile(
+                    leading: const Icon(Icons.route),
+                    title: Text(r['nombre']),
+                    subtitle: Text(
+                        '${((r['metros'] as num) / 1000).toStringAsFixed(2)} km - toca para seguirla'),
+                    trailing: IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () async {
+                          setState(() => _rutas.removeAt(i));
+                          await _disco();
+                          if (c.mounted) Navigator.pop(c);
+                        }),
+                    onTap: () {
+                      Navigator.pop(c);
+                      _seguir(r);
+                    },
+                  );
+                }));
+  }
+
+  @override
+
+  int _elegida=0;
+  String _nombreRuta='ruta';
+  Future<void> _tresOpciones() async {
+    if (_ruta.length < 2) return;
+    final a=_ruta.first, b=_ruta.last;
+    final dx=b.longitude-a.longitude, dy=b.latitude-a.latitude;
+    final mx=(a.longitude+b.longitude)/2, my=(a.latitude+b.latitude)/2;
+    try{
+      final todas=[];
+      for (final f in [0.0,0.10,-0.10]) {
+        final via = f==0 ? '' : '${mx-dy*f},${my+dx*f};';
+        final url=Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};$via${b.longitude},${b.latitude}?overview=full&geometries=geojson');
+        final req=await HttpClient().getUrl(url);
+        final res=await req.close();
+        final txt=await res.transform(utf8.decoder).join();
+        final d=jsonDecode(txt);
+        if (d['routes']!=null && d['routes'].isNotEmpty) todas.add(d['routes'][0]);
+      }
+      final data={'routes':todas};
+      final rutas=<List<LatLng>>[]; final kms=<double>[];
+      for(final r in data['routes']!){
+        kms.add((r['distance'] as num)/1000);
+        rutas.add([for(final c in r['geometry']['coordinates']) LatLng((c[1] as num).toDouble(),(c[0] as num).toDouble())]);
+      }
+      setState((){_opciones=rutas; _elegida=0;_kms=kms;if(rutas.isNotEmpty)_ruta=rutas.first;});
+    }catch(e){ if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Sin ruta: $e'))); }
+  }
+
+
+  Future<void> _exportarGpx() async {
+    final nombre=_nombreRuta.replaceAll(" ","").replaceAll("/","");
+    final pts=_ruta.isNotEmpty?_ruta:_guardada; if (pts.isEmpty) return;
+    final b=StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rutas4x4" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>$nombre</name><trkseg>\n');
+    for (final q in pts) b.writeln('<trkpt lat="${q.latitude}" lon="${q.longitude}"></trkpt>');
+    b.write('</trkseg></trk></gpx>');
+    final dir=await getTemporaryDirectory();
+    final f=File('${dir.path}/$nombre.gpx');
+    await f.writeAsString(b.toString());
+    await SharePlus.instance.share(ShareParams(files:[XFile(f.path, name:'$nombre.gpx', mimeType:'application/xml')], subject:'Ruta GPX'));
+  }
+
+  Future<void> _prepararMapa() async {
+    if (await mapaDescargado()) {
+      final p = await proveedorMapa();
+      if (mounted) setState(() => _provOffline = p);
+      return;
+    }
+    if (!mounted) return;
+    final bajar = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Mapa offline'),
+        content: const Text(
+            'Descargar el mapa de Andalucía (181 MB) para usarlo sin cobertura. Mejor con wifi.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Ahora no')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Descargar')),
+        ],
+      ),
+    );
+    if (bajar != true) return;
+    try {
+      await descargarMapa((p) {
+        if (mounted) {
+          setState(() =>
+              _mensajeMapa = 'Descargando mapa ${(p * 100).toStringAsFixed(0)}%');
+        }
+      });
+      final prov = await proveedorMapa();
+      if (mounted) {
+        setState(() {
+          _provOffline = prov;
+          _mensajeMapa = 'Mapa offline listo';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _mensajeMapa = 'Error descargando mapa: $e');
+    }
+  }
+
+    Widget build(BuildContext context) {
+    final quedan = math.max(0.0, _metros - _hecho) / 1000;
+    return Scaffold(
+      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('XploraGPX'))), actions: [PopupMenuButton<String>(icon: const Icon(Icons.more_vert), onSelected: (v){ if(v=='r') setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;}); if(v=='g' && _ruta.length>1) _pedirNombre(); if(v=='x') _exportarGpx(); }, itemBuilder: (context) => const [PopupMenuItem(value:'r', child:Text('Reiniciar')), PopupMenuItem(value:'g', child:Text('Guardar')), PopupMenuItem(value:'x', child:Text('Exportar GPX'))]),
+        IconButton(icon: const Icon(Icons.layers), tooltip: 'Capas',
+            onPressed: () => mostrarSelectorCapas(context, base: _mapaBase,
+              activas: _capasActivas,
+              onChanged: (b,a) => setState(() { _mapaBase=b; _capasActivas=a; }))),
+          IconButton(icon: Icon(_usarOffline ? Icons.cloud_off : Icons.cloud), tooltip: _usarOffline ? 'Offline: tocar para online' : 'Online: tocar para offline', onPressed: () => setState(() => _usarOffline = !_usarOffline)),
+            IconButton(
+            icon: const Icon(Icons.folder_open), onPressed: _verRutas)
+      ]),
+      body: Stack(children: [FlutterMap(
+          mapController: _mapa,
+          options: MapOptions(initialCenter: _yo, initialZoom: 15, onLongPress: (tap, punto) => setState(() { if (_ruta.length >= 2) { _ruta = [punto]; _opciones = []; _kms = []; } else { _ruta = [..._ruta, punto]; } })),
+          children: [
+            if (_provOffline != null && _usarOffline) capaOffline(_provOffline)
+              else capaTile(capasBase.firstWhere((c) => c.id == _mapaBase)),
+        ...capasSuperpuestas.where((c) => _capasActivas.contains(c.id)).map(capaTile),
+            if (_guardada.length > 1)
+              PolylineLayer(polylines: [
+                Polyline(
+                    points: _guardada, strokeWidth: 5, color: Colors.blue)
+              ]),
+            if (_ruta.length > 1)
+              PolylineLayer(polylines: [
+                Polyline(points: _ruta, strokeWidth: 5, color: Colors.red)
+              ]),
+            if (_opciones.isNotEmpty)
+              PolylineLayer(polylines: [for (var i=0;i<_opciones.length;i++) Polyline(points:_opciones[i],strokeWidth:i==_elegida?10:4,color:[Colors.purple,Colors.orange,Colors.green][i%3].withOpacity(i==_elegida?1:0.4))]),
+            MarkerLayer(markers: [for (var p in (_ruta.length <= 2 ? _ruta : <LatLng>[])) Marker(point: p, width: 40, height: 40, child: const Icon(Icons.place, color: Colors.red, size: 40))]),
+            MarkerLayer(markers: [
+              Marker(
+                  point: _yo,
+                  width: 40,
+                  height: 40,
+                  child: const Icon(Icons.my_location,
+                      color: Colors.blue, size: 36))
+            ]),
+          ]),
+if (_mensajeMapa.isNotEmpty) Positioned(top:90,left:16,right:16,child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(_mensajeMapa)))),
+Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),Positioned(right:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(painter:_Camo(),child:SizedBox.expand()))),]),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Transform.translate(offset: const Offset(0, 0), child: _siguiendo?null:_opciones.isEmpty
+        ? SizedBox(height: 36, child: FilledButton(style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), onPressed: _tresOpciones, child: const Text('3 opciones', style: TextStyle(fontSize: 14))))
+        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 15), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_kms[i].toStringAsFixed(1)+' km')))])),
+      bottomNavigationBar: Padding(
+          padding: const EdgeInsets.fromLTRB(16,12,16,32),
+          child: _siguiendo
+              ? Row(children: [
+                  Transform.rotate(
+                      angle: _rumbo * math.pi / 180,
+                      child: const Icon(Icons.navigation,
+                          size: 44, color: Colors.green)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Text(
+                          '${_aRuta.round()} m - ${quedan.toStringAsFixed(2)} km',
+                          style: TextStyle(fontSize: 16, color: _aRuta > 50 ? Colors.red : null, fontWeight: _aRuta > 50 ? FontWeight.bold : null))),
+                  FilledButton(
+                      onPressed: _pararGuia,
+                      child: const Text('Parar')),
+                ])
+              : Row(children: [
+                  Expanded(
+                      child: Text(
+                          '${(_metros / 1000).toStringAsFixed(2)} km',
+                          style: const TextStyle(fontSize: 20))),
+                  IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), onPressed: _importarGpx, icon: const Icon(Icons.upload_file), tooltip: 'Importar GPX'),
+              FilledButton.icon(style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      onPressed: _grabar,
+                      icon:
+                          Icon(_grabando ? Icons.stop : Icons.play_arrow),
+                      label: Text(
+                          _grabando ? 'Parar' : 'Grabar ruta 4x4')),
+                ])),
+    );
+  }
+}
+class _Camo extends CustomPainter {
+  const _Camo();
+  @override
+  void paint(Canvas c, Size s) {
+    c.clipRect(Offset.zero & s);
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF565C33));
+    const cols = [Color(0xFF3E4A24), Color(0xFF6B7043), Color(0xFF2F3A1E), Color(0xFF7A6A45), Color(0xFF4A3B26), Color(0xFF8A855F)];
+    const pts = [1.0,0.0, 0.7,0.45, 0.15,0.75, -0.55,0.55, -1.0,0.1, -0.75,-0.5, -0.1,-0.8, 0.55,-0.55];
+    for (var i = 0; i < 110; i++) {
+      final x = (i * 61.7) % (s.width + 40) - 20;
+      final y = (i * 29.3) % (s.height + 24) - 12;
+      final r = 9.0 + (i * 17) % 20;
+      final p = ui.Path();
+      for (var j = 0; j < pts.length; j += 2) {
+        final wob = 0.75 + ((i + j) * 37 % 50) / 100;
+        final px = x + pts[j] * r * 1.7 * wob;
+        final py = y + pts[j + 1] * r * wob;
+        if (j == 0) { p.moveTo(px, py); } else { p.lineTo(px, py); }
+      }
+      p.close();
+      c.drawPath(p, Paint()..color = cols[i % cols.length]);
+    }
+  }
+  @override
+  bool shouldRepaint(_Camo o) => false;
+}

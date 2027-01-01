@@ -364,10 +364,11 @@ class _Estado extends State<PantallaMapa> {
         final req = await cli.postUrl(Uri.parse('https://valhalla1.openstreetmap.de/route'));
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode({
-        'locations': [{'lat': a.latitude, 'lon': a.longitude}, if (_evitarZbe) for (var w in _desvios(a,b)) {'lat': w[0], 'lon': w[1]}, {'lat': b.latitude, 'lon': b.longitude}],
+        'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}],
           'costing': 'auto',
           'costing_options': {'auto': c[1]},
           'units': 'km',
+        if (_evitarZbe) 'exclude_polygons': zbePoligonos.where((p)=>p.any((q)=>q[0]>=(a.longitude<b.longitude?a.longitude:b.longitude)-0.5&&q[0]<=(a.longitude>b.longitude?a.longitude:b.longitude)+0.5&&q[1]>=(a.latitude<b.latitude?a.latitude:b.latitude)-0.5&&q[1]<=(a.latitude>b.latitude?a.latitude:b.latitude)+0.5)).toList(),
         }));
         final resp = await req.close();
         final txt = await resp.transform(utf8.decoder).join();
