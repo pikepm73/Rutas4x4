@@ -25,6 +25,8 @@ List _desvios(dynamic a,dynamic b){
   var cruza=false;
   for(var t=0.0;t<=1;t+=0.005){var x=a.longitude+(b.longitude-a.longitude)*t;var y=a.latitude+(b.latitude-a.latitude)*t;if(x>xs.first&&x<xs.last&&y>ys.first&&y<ys.last){cruza=true;break;}}
   if(!cruza) continue;
+  bool dentro(dynamic q)=>q.longitude>xs.first&&q.longitude<xs.last&&q.latitude>ys.first&&q.latitude<ys.last;
+  if(dentro(a)||dentro(b)) continue;
   var cx=(xs.first+xs.last)/2, cy=(ys.first+ys.last)/2;
   var cand=[[cy,xs.first-0.05],[cy,xs.last+0.05],[ys.first-0.05,cx],[ys.last+0.05,cx]];
   cand.sort((u,v){double d(w)=>(w[0]-a.latitude)*(w[0]-a.latitude)+(w[1]-a.longitude)*(w[1]-a.longitude)+(w[0]-b.latitude)*(w[0]-b.latitude)+(w[1]-b.longitude)*(w[1]-b.longitude);return d(u).compareTo(d(v));});
