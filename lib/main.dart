@@ -17,7 +17,7 @@ import 'capas_mapa.dart';
 import 'zbe.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-List _zbeCerca(dynamic a,dynamic b){var x1=a.longitude<b.longitude?a.longitude:b.longitude;var x2=a.longitude>b.longitude?a.longitude:b.longitude;var y1=a.latitude<b.latitude?a.latitude:b.latitude;var y2=a.latitude>b.latitude?a.latitude:b.latitude;return zbePoligonos.where((p)=>p.any((c)=>c[0]>x1-0.6&&c[0]<x2+0.6&&c[1]>y1-0.6&&c[1]<y2+0.6)).toList();}
+List _zbeCerca(dynamic a,dynamic b){var x1=a.longitude<b.longitude?a.longitude:b.longitude;var x2=a.longitude>b.longitude?a.longitude:b.longitude;var y1=a.latitude<b.latitude?a.latitude:b.latitude;var y2=a.latitude>b.latitude?a.latitude:b.latitude;return zbePoligonos.where((p)=>p.any((c)=>c[0]>x1-0.6&&c[0]<x2+0.6&&c[1]>y1-0.6&&c[1]<y2+0.6)).map((p){var xs=p.map((c)=>c[0]).toList()..sort();var ys=p.map((c)=>c[1]).toList()..sort();return [[xs.first,ys.first],[xs.last,ys.first],[xs.last,ys.last],[xs.first,ys.last]];}).toList();}
 
 void main() { WidgetsFlutterBinding.ensureInitialized(); SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky); runApp(const MiApp()); }
 
@@ -340,7 +340,7 @@ class _Estado extends State<PantallaMapa> {
         final req = await cli.postUrl(Uri.parse('https://valhalla1.openstreetmap.de/route'));
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode({
-          'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}], if (_evitarZbe) 'exclude_polygons': _zbeCerca(a,b),
+          'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}], if (_evitarZbe&&_zbeCerca(a,b).isNotEmpty) 'exclude_polygons': _zbeCerca(a,b),
           'costing': 'auto',
           'costing_options': {'auto': c[1]},
           'units': 'km',
