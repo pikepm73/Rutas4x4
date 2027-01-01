@@ -17,7 +17,22 @@ import 'capas_mapa.dart';
 import 'zbe.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-List _zbeCerca(dynamic a,dynamic b){var x1=a.longitude<b.longitude?a.longitude:b.longitude;var x2=a.longitude>b.longitude?a.longitude:b.longitude;var y1=a.latitude<b.latitude?a.latitude:b.latitude;var y2=a.latitude>b.latitude?a.latitude:b.latitude;return zbePoligonos.where((p)=>p.any((c)=>c[0]>x1-0.6&&c[0]<x2+0.6&&c[1]>y1-0.6&&c[1]<y2+0.6)).map((p){var xs=p.map((c)=>c[0]).toList()..sort();var ys=p.map((c)=>c[1]).toList()..sort();return [[xs.first,ys.first],[xs.last,ys.first],[xs.last,ys.last],[xs.first,ys.last]];}).toList();}
+List _desvios(dynamic a,dynamic b){
+ var out=[];
+ for(var p in zbePoligonos){
+  var xs=p.map((c)=>c[0]).toList()..sort(); var ys=p.map((c)=>c[1]).toList()..sort();
+  if(xs.last-xs.first+ys.last-ys.first<0.08) continue;
+  var cruza=false;
+  for(var t=0.0;t<=1;t+=0.005){var x=a.longitude+(b.longitude-a.longitude)*t;var y=a.latitude+(b.latitude-a.latitude)*t;if(x>xs.first&&x<xs.last&&y>ys.first&&y<ys.last){cruza=true;break;}}
+  if(!cruza) continue;
+  var cx=(xs.first+xs.last)/2, cy=(ys.first+ys.last)/2;
+  var cand=[[cy,xs.first-0.05],[cy,xs.last+0.05],[ys.first-0.05,cx],[ys.last+0.05,cx]];
+  cand.sort((u,v){double d(w)=>(w[0]-a.latitude)*(w[0]-a.latitude)+(w[1]-a.longitude)*(w[1]-a.longitude)+(w[0]-b.latitude)*(w[0]-b.latitude)+(w[1]-b.longitude)*(w[1]-b.longitude);return d(u).compareTo(d(v));});
+  out.add(cand.first);
+ }
+ out.sort((u,v)=>((u[0]-a.latitude).abs()+(u[1]-a.longitude).abs()).compareTo((v[0]-a.latitude).abs()+(v[1]-a.longitude).abs()));
+ return out;
+}
 
 void main() { WidgetsFlutterBinding.ensureInitialized(); SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky); runApp(const MiApp()); }
 
@@ -340,7 +355,7 @@ class _Estado extends State<PantallaMapa> {
         final req = await cli.postUrl(Uri.parse('https://valhalla1.openstreetmap.de/route'));
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode({
-          'locations': [{'lat': a.latitude, 'lon': a.longitude}, {'lat': b.latitude, 'lon': b.longitude}], if (_evitarZbe&&_zbeCerca(a,b).isNotEmpty) 'exclude_polygons': _zbeCerca(a,b),
+        'locations': [{'lat': a.latitude, 'lon': a.longitude}, if (_evitarZbe) for (var w in _desvios(a,b)) {'lat': w[0], 'lon': w[1]}, {'lat': b.latitude, 'lon': b.longitude}],
           'costing': 'auto',
           'costing_options': {'auto': c[1]},
           'units': 'km',
@@ -349,13 +364,13 @@ class _Estado extends State<PantallaMapa> {
         final txt = await resp.transform(utf8.decoder).join();
         cli.close();
         final trip = jsonDecode(txt)['trip'];
-        final shape = trip['legs'][0]['shape'] as String;
+        final shape = [for (var leg in trip['legs']) leg['shape']].join('|');
         if (vistas.containsKey(shape)) {
           etiquetas[vistas[shape]!] += ' · ' + (c[0] as String);
           continue;
         }
         vistas[shape] = rutas.length;
-        rutas.add(dec(shape));
+        rutas.add([for (var leg in trip['legs']) ...dec(leg['shape'] as String)]);
         kms.add((trip['summary']['length'] as num).toDouble());
         mins.add((trip['summary']['time'] as num).toDouble() / 60);
         etiquetas.add(c[0] as String);
