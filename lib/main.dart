@@ -348,7 +348,7 @@ class _Estado extends State<PantallaMapa> {
           final coords = f['geometry']['coordinates'] as List;
           rutas.add(coords.map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList());
           kms.add(double.parse(f['properties']['track-length'].toString()) / 1000);
-          mins.add(double.parse(f['properties']['total-time'].toString()) / 60);
+        mins.add(kms.last / 65 * 60);
           etiquetas.add(c[0] as String);
           continue;
         }
