@@ -15,9 +15,9 @@ import 'package:latlong2/latlong.dart';
 import 'mapa_offline.dart';
 import 'capas_mapa.dart';
 import 'zbe.dart';
-List _zbeCerca(dynamic a,dynamic b){var x1=a.longitude<b.longitude?a.longitude:b.longitude;var x2=a.longitude>b.longitude?a.longitude:b.longitude;var y1=a.latitude<b.latitude?a.latitude:b.latitude;var y2=a.latitude>b.latitude?a.latitude:b.latitude;return zbePoligonos.where((p)=>p.any((c)=>c[0]>x1-0.6&&c[0]<x2+0.6&&c[1]>y1-0.6&&c[1]<y2+0.6)).toList();}
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+List _zbeCerca(dynamic a,dynamic b){var x1=a.longitude<b.longitude?a.longitude:b.longitude;var x2=a.longitude>b.longitude?a.longitude:b.longitude;var y1=a.latitude<b.latitude?a.latitude:b.latitude;var y2=a.latitude>b.latitude?a.latitude:b.latitude;return zbePoligonos.where((p)=>p.any((c)=>c[0]>x1-0.6&&c[0]<x2+0.6&&c[1]>y1-0.6&&c[1]<y2+0.6)).toList();}
 
 void main() { WidgetsFlutterBinding.ensureInitialized(); SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky); runApp(const MiApp()); }
 
