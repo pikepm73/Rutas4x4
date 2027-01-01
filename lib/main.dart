@@ -49,6 +49,10 @@ class MiApp extends StatelessWidget {
       builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(0.85)), child: child!), home: const PantallaMapa());
 }
 
+
+final _zbeCajas=zbePoligonos.map((p){var a=p[0][0],b=p[0][0],c=p[0][1],d=p[0][1];for(final q in p){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1];}return [a,b,c,d];}).toList();
+bool _cruzaZbe(List<LatLng> r){final paso=r.length>500?r.length~/500:1;for(var i=0;i<r.length;i+=paso){final x=r[i].longitude,y=r[i].latitude;for(var j=0;j<zbePoligonos.length;j++){final c=_zbeCajas[j];if(x<c[0]||x>c[1]||y<c[2]||y>c[3])continue;var dentro=false;final p=zbePoligonos[j];for(var k=0,l=p.length-1;k<p.length;l=k++){final xi=p[k][0],yi=p[k][1],xj=p[l][0],yj=p[l][1];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)dentro=!dentro;}if(dentro)return true;}}return false;}
+
 class PantallaMapa extends StatefulWidget {
   const PantallaMapa({super.key});
   @override
@@ -71,7 +75,7 @@ class _Estado extends State<PantallaMapa> {
   bool _grabando = false;
   dynamic _provOffline;
   String _mensajeMapa = '';
-  bool _evitarZbe = false; bool _siguiendo = false;
+  bool _siguiendo = false;
   double _metros = 0;
   double _aRuta = 0;
   double _rumbo = 0;
@@ -465,7 +469,7 @@ class _Estado extends State<PantallaMapa> {
               activas: _capasActivas,
               onChanged: (b,a) => setState(() { _mapaBase=b; _capasActivas=a; }))),
           IconButton(icon: Icon(_usarOffline ? Icons.cloud_off : Icons.cloud), tooltip: _usarOffline ? 'Offline: tocar para online' : 'Online: tocar para offline', onPressed: () => setState(() => _usarOffline = !_usarOffline)),
-            IconButton(tooltip:'Evitar ZBE',icon:Icon(Icons.eco,color:_evitarZbe?Colors.green:Colors.grey),onPressed:()=>setState(()=>_evitarZbe=!_evitarZbe)),IconButton(
+            IconButton(
             icon: const Icon(Icons.folder_open), onPressed: _verRutas)
       ]),
       body: Stack(children: [FlutterMap(
@@ -501,7 +505,7 @@ Positioned(left:0,top:0,bottom:0,width:8,child:IgnorePointer(child:CustomPaint(p
       floatingActionButtonLocation: _opciones.isEmpty ? FloatingActionButtonLocation.endFloat : FloatingActionButtonLocation.centerFloat,
       floatingActionButton: Transform.translate(offset: const Offset(0, 0), child: _siguiendo?null:_opciones.isEmpty
         ? SizedBox(height: 36, child: FilledButton(style: FilledButton.styleFrom(backgroundColor:_calculando?(_parpadeo?Colors.orange:Colors.grey):null,padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), onPressed: _tresOpciones, child: Text(_calculando?'Calculando…':'3 opciones', style: TextStyle(fontSize: 14))))
-        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 11), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text(_etiquetas[i]+'\n'+(_mins[i]>=60 ? (_mins[i]~/60).toString()+'h '+(_mins[i].round()%60).toString()+' min' : _mins[i].round().toString()+' min')+' · '+_kms[i].toStringAsFixed(1)+' km', textAlign: TextAlign.center)))])),
+        : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [for (var i=0;i<_opciones.length;i++) Padding(padding: const EdgeInsets.only(left:8), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: [Colors.purple,Colors.orange,Colors.green][i%3], foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6), minimumSize: const Size(0, 36), textStyle: const TextStyle(fontSize: 11), side: i==_elegida ? const BorderSide(color: Colors.black, width: 3) : null), onPressed: () => setState(() { _elegida=i; _ruta=_opciones[i]; _metros=_kms[i]*1000; }), child: Text((_cruzaZbe(_opciones[i])?'⚠ ':'')+_etiquetas[i]+'\n'+(_mins[i]>=60 ? (_mins[i]~/60).toString()+'h '+(_mins[i].round()%60).toString()+' min' : _mins[i].round().toString()+' min')+' · '+_kms[i].toStringAsFixed(1)+' km', textAlign: TextAlign.center)))])),
       bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(16,12,16,32),
           child: _siguiendo
