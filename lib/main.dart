@@ -429,19 +429,43 @@ class _Estado extends State<PantallaMapa> {
     await SharePlus.instance.share(ShareParams(files:[XFile(f.path, name:'$nombre.gpx', mimeType:'application/xml')], subject:'Ruta GPX'));
   }
 
+
+  Future<bool> _elegirMapa() async {
+    List<Map<String,dynamic>> lista = [];
+    try { lista = await listarMapas(); } catch (_) {}
+    if (!mounted) return false;
+    if (lista.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexion o sin mapas en GitHub'))); return false; }
+    final ok = await showDialog<bool>(context: context, builder: (c) => SimpleDialog(
+      title: const Text('Elige mapa'),
+      children: [for (final m in lista) SimpleDialogOption(
+        onPressed: () { urlElegida = m['url']; nombreElegido = m['nombre']; Navigator.pop(c, true); },
+        child: Text('${m['nombre']}  (${m['mb']} MB)'))]));
+    return ok == true;
+  }
+
   Future<void> _prepararMapa() async {
     if (await mapaDescargado()) {
-      final p = await proveedorMapa();
-      if (mounted) setState(() => _provOffline = p);
-      return;
+      final ultimo = await ultimoMapa();
+      if (!mounted) return;
+      final op = await showDialog<String>(context: context, builder: (c) => AlertDialog(
+        title: const Text('Mapa offline'),
+        content: Text('Ultimo mapa descargado: $ultimo'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, 'no'), child: const Text('Ahora no')),
+          TextButton(onPressed: () => Navigator.pop(c, 'otro'), child: const Text('Descargar otro')),
+          FilledButton(onPressed: () => Navigator.pop(c, 'usar'), child: Text('Usar $ultimo')),
+        ]));
+      if (op == 'usar') { final p = await proveedorMapa(); if (mounted) setState(() => _provOffline = p); return; }
+      if (op != 'otro') return;
     }
+    if (!await _elegirMapa()) return;
     if (!mounted) return;
     final bajar = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Mapa offline'),
         content: const Text(
-            'Descargar el mapa de Andalucía (181 MB) para usarlo sin cobertura. Mejor con wifi.'),
+            'Descargar el mapa elegido para usarlo sin cobertura. Mejor con wifi.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c, false),

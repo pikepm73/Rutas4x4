@@ -27,7 +27,7 @@ Future<void> descargarMapa(void Function(double) progreso) async {
   final destino = await archivoMapa();
   final tmp = File('${destino.path}.tmp');
   final resp = await http.Client()
-      .send(http.Request('GET', Uri.parse(urlMapa)));
+      .send(http.Request('GET', Uri.parse(urlElegida ?? urlMapa)));
   if (resp.statusCode != 200) {
     throw Exception('Descarga falló: ${resp.statusCode}');
   }
@@ -60,3 +60,13 @@ VectorTileLayer capaOffline(MbTilesVectorTileProvider p) =>
       theme: _tema ??= temaMapa(),
       tileProviders: TileProviders({'openmaptiles': p}),
     );
+
+String? urlElegida; String? nombreElegido;
+Future<List<Map<String,dynamic>>> listarMapas() async {
+final r=await http.get(Uri.parse('https://api.github.com/repos/pikepm73/Rutas4x4/releases/tags/mapas'));
+if(r.statusCode!=200) return [];
+final a=(jsonDecode(r.body)['assets'] as List).where((e)=>'${e['name']}'.endsWith('.mbtiles'));
+return a.map((e)=>{'nombre':'${e['name']}'.replaceAll('.mbtiles',''),'url':e['browser_download_url'],'mb':((e['size'] as int)/1048576).round()}).toList();
+}
+Future<void> guardarUltimo(String n) async { final d=await getApplicationDocumentsDirectory(); await File('${d.path}/ultimo_mapa.txt').writeAsString(n); }
+Future<String> ultimoMapa() async { try{ final d=await getApplicationDocumentsDirectory(); return await File('${d.path}/ultimo_mapa.txt').readAsString(); }catch(_){ return 'Andalucia'; } }
