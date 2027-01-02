@@ -13,20 +13,20 @@ jobs:
           - {n: andalucia, u: europe/spain/andalucia}
           - {n: aragon, u: europe/spain/aragon}
           - {n: asturias, u: europe/spain/asturias}
-          - {n: baleares, u: europe/spain/islas-baleares}
-          - {n: canarias, u: europe/spain/canarias}
+          - {n: baleares, u: europe/spain/illes_balears}
+          - {n: canarias, u: africa/spain/canarias}
           - {n: cantabria, u: europe/spain/cantabria}
-          - {n: castilla-la-mancha, u: europe/spain/castilla-la-mancha}
-          - {n: castilla-y-leon, u: europe/spain/castilla-y-leon}
-          - {n: cataluna, u: europe/spain/cataluna}
-          - {n: valencia, u: europe/spain/comunidad-valenciana}
+          - {n: castilla-la-mancha, u: europe/spain/castilla_la_mancha}
+          - {n: castilla-y-leon, u: europe/spain/castilla_y_leon}
+          - {n: cataluna, u: europe/spain/catalunya}
+          - {n: valencia, u: europe/spain/comunidad_valenciana-latest}
           - {n: extremadura, u: europe/spain/extremadura}
           - {n: galicia, u: europe/spain/galicia}
-          - {n: la-rioja, u: europe/spain/la-rioja}
-          - {n: madrid, u: europe/spain/madrid}
-          - {n: murcia, u: europe/spain/murcia}
-          - {n: navarra, u: europe/spain/navarra}
-          - {n: pais-vasco, u: europe/spain/pais-vasco}
+          - {n: la-rioja, u: europe/spain/la_rioja}
+          - {n: madrid, u: europe/spain/madrid-latest}
+          - {n: murcia, u: europe/spain/murcia-latest}
+          - {n: navarra, u: europe/spain/navarra-latest}
+          - {n: pais-vasco, u: europe/spain/pais_vasco-latest}
           - {n: portugal, u: europe/portugal}
           - {n: marruecos, u: africa/morocco}
     steps:
@@ -35,7 +35,7 @@ jobs:
       - name: Generar y subir
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          curl -L --retry 6 --retry-delay 20 --retry-all-errors -A 'Rutas4x4/1.0' -o datos.osm.pbf https://download.geofabrik.de/${{ matrix.u }}-latest.osm.pbf
+          curl -L --retry 6 --retry-delay 20 --retry-all-errors -A 'Rutas4x4/1.0' -o datos.osm.pbf https://download.openstreetmap.fr/extracts/${{ matrix.u }}.osm.pbf
           curl -L --retry 6 --retry-delay 20 --retry-all-errors -A 'Rutas4x4/1.0' -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
           java -Xmx6g -jar planetiler.jar --osm-path=datos.osm.pbf --output=${{ matrix.n }}.mbtiles --maxzoom=14 --download --force
           ls -lh ${{ matrix.n }}.mbtiles
