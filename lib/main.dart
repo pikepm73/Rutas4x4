@@ -53,6 +53,18 @@ class MiApp extends StatelessWidget {
 final _zbeCajas=zbePoligonos.map((p){var a=p[0][0],b=p[0][0],c=p[0][1],d=p[0][1];for(final q in p){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1];}return [a,b,c,d];}).toList();
 bool _cruzaZbe(List<LatLng> r){final paso=r.length>500?r.length~/500:1;for(var i=0;i<r.length;i+=paso){final x=r[i].longitude,y=r[i].latitude;for(var j=0;j<zbePoligonos.length;j++){final c=_zbeCajas[j];if(x<c[0]||x>c[1]||y<c[2]||y>c[3])continue;var dentro=false;final p=zbePoligonos[j];for(var k=0,l=p.length-1;k<p.length;l=k++){final xi=p[k][0],yi=p[k][1],xj=p[l][0],yj=p[l][1];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)dentro=!dentro;}if(dentro)return true;}}return false;}
 
+
+void mostrarAyuda(BuildContext context){
+const t="XploraGPX sirve para crear, grabar, seguir, guardar e intercambiar rutas en formato GPX.\n\n"
+"CREAR UNA RUTA\nToca el mapa para marcar puntos. Con el boton de ruta se calculan las opciones: rapida, corta y sin autovia, con km y tiempo. Toca una opcion para elegirla. Si lleva ⚠, esa ruta cruza una Zona de Bajas Emisiones.\n\n"
+"GRABAR Y SEGUIR\n▶ empieza a grabar tu recorrido o a seguir la ruta elegida. ⏹ para. La app avisa si te sales de la ruta.\n\n"
+"BOTONES DEL MAPA\n◎ Mi ubicacion: centra el mapa en ti.\n🧭 Navegacion: orienta y sigue tu posicion.\nCapas: cambia el tipo de mapa.\n📍 Marca un punto en el mapa.\n☁ / ☁ tachada: mapa offline descargado o sin descargar. Descargalo antes de salir sin cobertura.\n\n"
+"GUARDAR Y COMPARTIR\n📁 Rutas guardadas: abre, sigue o borra con 🗑 una ruta.\n⋮ Guardar: guarda la ruta actual con nombre.\n⋮ Exportar GPX / Compartir: envia el archivo .gpx por WhatsApp u otra app.\nImportar GPX: abre un .gpx que te hayan pasado.\n\n"
+"OTROS\n⋮ Reiniciar: limpia el mapa y empieza de cero.\nDescartar: cancela lo que estabas haciendo sin guardar.\n\n"
+"Consejo: acepta el permiso de ubicacion y, para grabar, deja el GPS activado.";
+showDialog(context:context,builder:(c)=>AlertDialog(title:const Text('Ayuda'),content:const SingleChildScrollView(child:Text(t)),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cerrar'))]));
+}
+
 class PantallaMapa extends StatefulWidget {
   const PantallaMapa({super.key});
   @override
@@ -463,7 +475,7 @@ class _Estado extends State<PantallaMapa> {
     Widget build(BuildContext context) {
     final quedan = math.max(0.0, _metros - _hecho) / 1000;
     return Scaffold(
-      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('XploraGPX'))), actions: [PopupMenuButton<String>(icon: const Icon(Icons.more_vert), onSelected: (v){ if(v=='r') setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;}); if(v=='g' && _ruta.length>1) _pedirNombre(); if(v=='x') _exportarGpx(); }, itemBuilder: (context) => const [PopupMenuItem(value:'r', child:Text('Reiniciar')), PopupMenuItem(value:'g', child:Text('Guardar')), PopupMenuItem(value:'x', child:Text('Exportar GPX'))]),
+      appBar: AppBar(flexibleSpace: const CustomPaint(painter: _Camo(), child: SizedBox.expand()),toolbarHeight: 48, title: const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(bottom: 0), child: Text('XploraGPX'))), actions: [PopupMenuButton<String>(icon: const Icon(Icons.more_vert), onSelected: (v){ if(v=='r') setState((){_ruta=[];_opciones=[];_kms=[];_guardada=[];_grabando=false;_siguiendo=false;_metros=0;_aRuta=0;_hecho=0;_avisado=false;}); if(v=='g' && _ruta.length>1) _pedirNombre(); if(v=='x') _exportarGpx(); if(v=='a') mostrarAyuda(context); }, itemBuilder: (context) => const [PopupMenuItem(value:'r', child:Text('Reiniciar')), PopupMenuItem(value:'g', child:Text('Guardar')), PopupMenuItem(value:'x', child:Text('Exportar GPX')), PopupMenuItem(value:'a', child:Text('Ayuda'))]),
         IconButton(icon: const Icon(Icons.layers), tooltip: 'Capas',
             onPressed: () => mostrarSelectorCapas(context, base: _mapaBase,
               activas: _capasActivas,
