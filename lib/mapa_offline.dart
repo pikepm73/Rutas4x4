@@ -40,7 +40,7 @@ Future<void> descargarMapa(void Function(double) progreso) async {
     if (total > 0) progreso(recibido / total);
   }
   await sink.close();
-  await tmp.rename(destino.path);
+  await tmp.rename(destino.path); if(nombreElegido!=null) await guardarUltimo(nombreElegido!);
 }
 
 Future<MbTilesVectorTileProvider> proveedorMapa() async {

@@ -1,31 +1,41 @@
-name: Generar mapas offline
-
-on:
-  workflow_dispatch:
-
+name: Generar mapas
+on: workflow_dispatch
 permissions:
   contents: write
-
 jobs:
-  andalucia:
+  mapa:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: andalucia, u: europe/spain/andalucia}
+          - {n: aragon, u: europe/spain/aragon}
+          - {n: asturias, u: europe/spain/asturias}
+          - {n: baleares, u: europe/spain/islas-baleares}
+          - {n: canarias, u: europe/spain/canarias}
+          - {n: cantabria, u: europe/spain/cantabria}
+          - {n: castilla-la-mancha, u: europe/spain/castilla-la-mancha}
+          - {n: castilla-y-leon, u: europe/spain/castilla-y-leon}
+          - {n: cataluna, u: europe/spain/cataluna}
+          - {n: valencia, u: europe/spain/comunidad-valenciana}
+          - {n: extremadura, u: europe/spain/extremadura}
+          - {n: galicia, u: europe/spain/galicia}
+          - {n: la-rioja, u: europe/spain/la-rioja}
+          - {n: madrid, u: europe/spain/madrid}
+          - {n: murcia, u: europe/spain/murcia}
+          - {n: navarra, u: europe/spain/navarra}
+          - {n: pais-vasco, u: europe/spain/pais-vasco}
+          - {n: portugal, u: europe/portugal}
+          - {n: marruecos, u: africa/morocco}
     steps:
-      - name: Descargar extracto de Andalucia
-        run: wget -q https://download.geofabrik.de/europe/spain/andalucia-latest.osm.pbf -O andalucia.osm.pbf
-
-      - name: Descargar Planetiler
-        run: wget -q https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
-
-      - name: Generar andalucia.mbtiles
-        run: java -Xmx6g -jar planetiler.jar --osm-path=andalucia.osm.pbf --download --output=andalucia.mbtiles
-
-      - name: Mostrar tamano
-        run: ls -lh andalucia.mbtiles
-
-      - name: Subir a la release mapas
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: Generar y subir
+        env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          gh release view mapas --repo ${{ github.repository }} || \
-            gh release create mapas --repo ${{ github.repository }} --title "Mapas offline" --notes "Mapas para descargar desde la app"
-          gh release upload mapas andalucia.mbtiles --repo ${{ github.repository }} --clobber
+          curl -L -o datos.osm.pbf https://download.geofabrik.de/${{ matrix.u }}-latest.osm.pbf
+          curl -L -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
+          java -Xmx6g -jar planetiler.jar --osm-path=datos.osm.pbf --output=${{ matrix.n }}.mbtiles --maxzoom=14 --download --force
+          ls -lh ${{ matrix.n }}.mbtiles
+          gh release upload mapas ${{ matrix.n }}.mbtiles --repo ${{ github.repository }} --clobber
